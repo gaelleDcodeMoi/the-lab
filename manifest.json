@@ -1,0 +1,18 @@
+{
+  "name": "THE LAB",
+  "short_name": "THE LAB",
+  "description": "5 worlds of science, math, sound and computing",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0f",
+  "theme_color": "#00ffc8",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

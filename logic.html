@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="THE LAB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Logic Gate Calculator — THE LAB</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@300;400;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+  :root{
+    --bg:#000d05;--panel:#001a0a;--border:#003018;
+    --on:#00ffc8;--off:#1a3020;--text:#e2e8f0;--muted:#2a5040;
+    --gate:#00e8b0;--wire-on:#00ffc8;--wire-off:#0a2a18;
+    --accent2:#facc15;--accent3:#f472b6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;}
+
+  .back-btn{position:fixed;top:16px;left:16px;z-index:200;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--on);text-decoration:none;border:1px solid var(--on);padding:6px 12px;border-radius:2px;opacity:0.7;transition:opacity 0.2s;background:rgba(0,13,5,0.9);}
+  .back-btn:hover{opacity:1;}
+
+  /* TABS for different views */
+  .view-tabs{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:100;background:var(--panel);border:1px solid var(--border);padding:4px;border-radius:3px;}
+  .view-tab{padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;background:none;border:none;color:var(--muted);cursor:pointer;border-radius:2px;transition:all 0.2s;text-transform:uppercase;}
+  .view-tab.active{background:var(--on);color:var(--bg);}
+
+  /* ===== VIEW 1: GATE EXPLORER ===== */
+  #view-gates{display:flex;height:100vh;padding-top:52px;}
+  .gates-sidebar{width:220px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:12px;}
+  .gates-main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+  .gate-item{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:border-color 0.2s,transform 0.1s;}
+  .gate-item:hover{border-color:var(--on);transform:translateX(2px);}
+  .gate-item.active{border-color:var(--on);border-left:3px solid var(--on);}
+  .gate-symbol{font-size:18px;color:var(--on);margin-bottom:2px;}
+  .gate-name{font-size:12px;color:var(--text);margin-bottom:1px;}
+  .gate-logic{font-size:10px;color:var(--muted);}
+
+  /* Truth table */
+  .truth-panel{padding:16px 20px;border-bottom:1px solid var(--border);background:var(--panel);}
+  .tp-title{font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:10px;}
+  .truth-table{border-collapse:collapse;width:100%;}
+  .truth-table th{font-size:10px;color:var(--muted);letter-spacing:2px;padding:4px 12px;text-align:center;border-bottom:1px solid var(--border);}
+  .truth-table td{font-size:14px;text-align:center;padding:6px 12px;border-bottom:1px solid var(--border);}
+  .bit-1{color:var(--on);font-weight:bold;}
+  .bit-0{color:var(--muted);}
+
+  /* Interactive gate */
+  .gate-canvas-area{flex:1;position:relative;overflow:hidden;}
+  #gateCanvas{display:block;}
+
+  /* Description */
+  .gate-info{padding:12px 20px;border-top:1px solid var(--border);background:var(--panel);font-size:12px;color:var(--muted);line-height:1.6;}
+  .gate-info span{color:var(--on);}
+
+  /* ===== VIEW 2: HALF ADDER ===== */
+  #view-adder{display:none;height:100vh;padding-top:52px;flex-direction:column;}
+  .adder-header{padding:10px 24px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .adder-title{font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;color:var(--on);}
+  .adder-result{font-family:'Share Tech Mono',monospace;font-size:22px;color:var(--accent2);}
+  .adder-main{flex:1;position:relative;overflow:hidden;}
+  #adderCanvas{display:block;}
+  .adder-explain{padding:10px 20px;border-top:1px solid var(--border);background:var(--panel);font-size:11px;color:var(--muted);line-height:1.5;}
+  .adder-explain span{color:var(--accent2);}
+
+  /* ===== VIEW 3: 4-BIT CALCULATOR ===== */
+  #view-calc{display:none;height:100vh;padding-top:52px;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px 20px;}
+
+  .calc-display{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:20px 28px;margin-bottom:20px;width:100%;max-width:480px;border-left:3px solid var(--on);}
+  .calc-display-label{font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:6px;}
+  .calc-display-val{font-size:42px;color:var(--on);font-family:'Share Tech Mono',monospace;letter-spacing:4px;}
+  .calc-binary{font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:2px;}
+  .calc-op{font-size:14px;color:var(--accent3);margin-top:2px;}
+
+  .calc-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:480px;}
+  .calc-btn{padding:14px;font-family:'Share Tech Mono',monospace;font-size:14px;background:var(--panel);border:1px solid var(--border);color:var(--text);cursor:pointer;border-radius:3px;transition:all 0.15s;text-align:center;}
+  .calc-btn:hover{border-color:var(--on);color:var(--on);}
+  .calc-btn:active{background:var(--on);color:var(--bg);}
+  .calc-btn.op{color:var(--accent2);border-color:#2a2000;}
+  .calc-btn.op:hover{border-color:var(--accent2);}
+  .calc-btn.wide{grid-column:span 2;}
+  .calc-btn.action{background:var(--on)20;border-color:var(--on);color:var(--on);}
+
+  .bit-trace{width:100%;max-width:480px;margin-top:12px;padding:10px 16px;background:var(--panel);border:1px solid var(--border);border-radius:3px;}
+  .bt-label{font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;}
+  .bt-bits{display:flex;gap:4px;flex-wrap:wrap;}
+  .bt-bit{width:28px;height:28px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;border:1px solid var(--border);transition:all 0.2s;}
+  .bt-bit.on{background:var(--on)20;border-color:var(--on);color:var(--on);}
+  .bt-bit.off{background:var(--off);color:var(--muted);}
+
+  .view-hidden{display:none!important;}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">← THE LAB</a>
+
+<div class="view-tabs">
+  <button class="view-tab active" onclick="switchView('gates')">GATES</button>
+  <button class="view-tab" onclick="switchView('adder')">ADDER</button>
+  <button class="view-tab" onclick="switchView('calc')">CALCULATOR</button>
+</div>
+
+<!-- VIEW 1: GATES -->
+<div id="view-gates">
+  <div class="gates-sidebar">
+    <div style="font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:10px;">GATE LIBRARY</div>
+    <div id="gateList"></div>
+  </div>
+  <div class="gates-main">
+    <div class="truth-panel">
+      <div class="tp-title">TRUTH TABLE</div>
+      <table class="truth-table" id="truthTable"></table>
+    </div>
+    <div class="gate-canvas-area">
+      <canvas id="gateCanvas"></canvas>
+    </div>
+    <div class="gate-info" id="gateInfo"></div>
+  </div>
+</div>
+
+<!-- VIEW 2: HALF ADDER -->
+<div id="view-adder">
+  <div class="adder-header">
+    <div>
+      <div class="adder-title">HALF ADDER</div>
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px;">XOR + AND gates = addition at the transistor level</div>
+    </div>
+    <div class="adder-result" id="adderResult">0 + 0 = 00₂</div>
+  </div>
+  <div class="adder-main">
+    <canvas id="adderCanvas"></canvas>
+  </div>
+  <div class="adder-explain" id="adderExplain">
+    A half adder takes 2 bits and produces: <span>SUM</span> (XOR) and <span>CARRY</span> (AND). Click the input bits to flip them.
+  </div>
+</div>
+
+<!-- VIEW 3: CALCULATOR -->
+<div id="view-calc">
+  <div class="calc-display">
+    <div class="calc-display-label">OUTPUT — DECIMAL</div>
+    <div class="calc-display-val" id="calcDisplay">0</div>
+    <div class="calc-binary" id="calcBinary">BINARY: 00000000</div>
+    <div class="calc-op" id="calcOp"></div>
+  </div>
+  <div class="calc-btns" id="calcBtns">
+    <button class="calc-btn" onclick="calcInput('7')">7</button>
+    <button class="calc-btn" onclick="calcInput('8')">8</button>
+    <button class="calc-btn" onclick="calcInput('9')">9</button>
+    <button class="calc-btn op" onclick="calcOp('÷')">÷</button>
+    <button class="calc-btn" onclick="calcInput('4')">4</button>
+    <button class="calc-btn" onclick="calcInput('5')">5</button>
+    <button class="calc-btn" onclick="calcInput('6')">6</button>
+    <button class="calc-btn op" onclick="calcOp('×')">×</button>
+    <button class="calc-btn" onclick="calcInput('1')">1</button>
+    <button class="calc-btn" onclick="calcInput('2')">2</button>
+    <button class="calc-btn" onclick="calcInput('3')">3</button>
+    <button class="calc-btn op" onclick="calcOp('−')">−</button>
+    <button class="calc-btn wide" onclick="calcInput('0')">0</button>
+    <button class="calc-btn op" onclick="calcOp('+')">+</button>
+    <button class="calc-btn op" onclick="calcEquals()">=</button>
+    <button class="calc-btn wide action" onclick="calcClear()">CLR</button>
+    <button class="calc-btn op" onclick="calcOp('AND')">AND</button>
+    <button class="calc-btn op" onclick="calcOp('OR')">OR</button>
+    <button class="calc-btn op" onclick="calcOp('XOR')">XOR</button>
+    <button class="calc-btn op" onclick="calcNOT()">NOT</button>
+  </div>
+  <div class="bit-trace">
+    <div class="bt-label">BIT TRACE — SEE THE BINARY</div>
+    <div class="bt-bits" id="bitTrace"></div>
+  </div>
+</div>
+
+<script>
+// ———— GATES DATA ————
+const gates = [
+  {
+    name:'AND', symbol:'A·B', inputs:2, color:'#00ffc8',
+    fn:(a,b)=>a&b,
+    desc:'Output is <span>1</span> only when BOTH inputs are 1. Inside every computer comparison. Used in: password checks, IF conditions, security gates.',
+    realUse:'Inside a CPU, AND gates check "is this bit set AND this other bit set?" — the basis of every condition your code ever runs.',
+    shape:'and'
+  },
+  {
+    name:'OR', symbol:'A+B', inputs:2, color:'#38bdf8',
+    fn:(a,b)=>a|b,
+    desc:'Output is <span>1</span> when EITHER input is 1. Used for: error flags, permission checks, signal detection.',
+    realUse:'An OR gate powers the "any key to continue" logic. If any button is pressed (OR), wake up.',
+    shape:'or'
+  },
+  {
+    name:'NOT', symbol:'Ā', inputs:1, color:'#f472b6',
+    fn:(a)=>a^1,
+    desc:'The inverter. Flips 0 to 1 and 1 to 0. Simple, but without it computing is impossible.',
+    realUse:'NOT gates let computers represent negative numbers (two\'s complement) and build NAND/NOR which are universal gates.',
+    shape:'not'
+  },
+  {
+    name:'XOR', symbol:'A⊕B', inputs:2, color:'#facc15',
+    fn:(a,b)=>a^b,
+    desc:'Output is <span>1</span> when inputs are DIFFERENT. The foundation of binary addition and cryptography.',
+    realUse:'XOR is how processors add numbers. XOR is also used in AES encryption — every message you encrypt uses millions of XOR operations.',
+    shape:'xor'
+  },
+  {
+    name:'NAND', symbol:'A↑B', inputs:2, color:'#a78bfa',
+    fn:(a,b)=>((a&b)^1),
+    desc:'NOT AND. Output is <span>0</span> only when both inputs are 1. The UNIVERSAL GATE — you can build ANY other gate from NAND alone.',
+    realUse:'Most real transistor circuits use NAND gates because they\'re cheaper to build. The entire CPU in your computer is mostly NAND gates.',
+    shape:'nand'
+  },
+  {
+    name:'NOR', symbol:'A↓B', inputs:2, color:'#fb923c',
+    fn:(a,b)=>((a|b)^1),
+    desc:'NOT OR. Also universal — you can build the entire computer from NOR gates alone.',
+    realUse:'Early computers and space computers (like Voyager) were built entirely from NOR gates for reliability.',
+    shape:'nor'
+  },
+];
+
+let activeGate = gates[0];
+let gateInputs = [0, 0];
+
+// Build gate list
+document.getElementById('gateList').innerHTML = gates.map((g,i) => `
+  <div class="gate-item ${i===0?'active':''}" onclick="selectGate(${i})">
+    <div class="gate-symbol" style="color:${g.color}">${g.name}</div>
+    <div class="gate-name">${g.symbol}</div>
+    <div class="gate-logic">${g.fn(1,0)} ${g.fn(0,1)} ${g.fn(1,1)}</div>
+  </div>
+`).join('');
+
+function selectGate(i) {
+  activeGate = gates[i];
+  gateInputs = [0, 0];
+  document.querySelectorAll('.gate-item').forEach((c,j) => c.classList.toggle('active', j===i));
+  buildTruthTable();
+  document.getElementById('gateInfo').innerHTML = activeGate.desc + '<br><br>' + activeGate.realUse;
+}
+
+function buildTruthTable() {
+  const g = activeGate;
+  const isTwoInput = g.inputs === 2;
+  let html = '<tr><th>A</th>';
+  if (isTwoInput) html += '<th>B</th>';
+  html += `<th>${g.name}</th></tr>`;
+
+  if (isTwoInput) {
+    [[0,0],[0,1],[1,0],[1,1]].forEach(([a,b]) => {
+      const out = g.fn(a,b);
+      html += `<tr><td class="bit-${a}">${a}</td><td class="bit-${b}">${b}</td><td class="bit-${out}">${out}</td></tr>`;
+    });
+  } else {
+    [[0],[1]].forEach(([a]) => {
+      const out = g.fn(a);
+      html += `<tr><td class="bit-${a}">${a}</td><td class="bit-${out}">${out}</td></tr>`;
+    });
+  }
+  document.getElementById('truthTable').innerHTML = html;
+}
+
+// Gate canvas
+const gateCanvas = document.getElementById('gateCanvas');
+const gCtx = gateCanvas.getContext('2d');
+
+function resizeGateCanvas() {
+  const area = document.querySelector('.gate-canvas-area');
+  gateCanvas.width = area.offsetWidth;
+  gateCanvas.height = area.offsetHeight;
+}
+
+function drawGateShape(ctx, gate, cx, cy, w, h) {
+  ctx.strokeStyle = gate.color; ctx.lineWidth = 2.5;
+  ctx.fillStyle = gate.color + '20';
+  ctx.shadowColor = gate.color; ctx.shadowBlur = 12;
+
+  if (gate.shape === 'and' || gate.shape === 'nand') {
+    ctx.beginPath();
+    ctx.moveTo(cx - w/2, cy - h/2);
+    ctx.lineTo(cx, cy - h/2);
+    ctx.arc(cx, cy, h/2, -Math.PI/2, Math.PI/2);
+    ctx.lineTo(cx - w/2, cy + h/2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    if (gate.shape === 'nand') {
+      ctx.beginPath(); ctx.arc(cx + h/2 + 10, cy, 8, 0, Math.PI*2);
+      ctx.stroke(); ctx.fill();
+    }
+  } else if (gate.shape === 'or' || gate.shape === 'nor' || gate.shape === 'xor') {
+    ctx.beginPath();
+    ctx.moveTo(cx - w/2, cy - h/2);
+    ctx.quadraticCurveTo(cx - w/4, cy, cx - w/2, cy + h/2);
+    ctx.quadraticCurveTo(cx + w/4, cy + h/2, cx + h/2, cy);
+    ctx.quadraticCurveTo(cx + w/4, cy - h/2, cx - w/2, cy - h/2);
+    ctx.fill(); ctx.stroke();
+    if (gate.shape === 'xor') {
+      ctx.beginPath();
+      ctx.moveTo(cx - w/2 - 12, cy - h/2);
+      ctx.quadraticCurveTo(cx - w/4 - 12, cy, cx - w/2 - 12, cy + h/2);
+      ctx.stroke();
+    }
+    if (gate.shape === 'nor') {
+      ctx.beginPath(); ctx.arc(cx + h/2 + 10, cy, 8, 0, Math.PI*2);
+      ctx.stroke(); ctx.fill();
+    }
+  } else if (gate.shape === 'not') {
+    ctx.beginPath();
+    ctx.moveTo(cx - w/2, cy - h/2);
+    ctx.lineTo(cx + w/2 - 12, cy);
+    ctx.lineTo(cx - w/2, cy + h/2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + w/2 - 4, cy, 8, 0, Math.PI*2);
+    ctx.stroke(); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+function drawGateInteractive() {
+  const W = gateCanvas.width, H = gateCanvas.height;
+  gCtx.fillStyle = '#000d05'; gCtx.fillRect(0,0,W,H);
+
+  // Grid
+  gCtx.strokeStyle = '#001a0a'; gCtx.lineWidth = 1;
+  for (let x=0;x<W;x+=40){gCtx.beginPath();gCtx.moveTo(x,0);gCtx.lineTo(x,H);gCtx.stroke();}
+  for (let y=0;y<H;y+=40){gCtx.beginPath();gCtx.moveTo(0,y);gCtx.lineTo(W,y);gCtx.stroke();}
+
+  const cx = W/2, cy = H/2;
+  const gw = 90, gh = 70;
+  const g = activeGate;
+
+  const isTwoInput = g.inputs === 2;
+  const outVal = isTwoInput ? g.fn(gateInputs[0], gateInputs[1]) : g.fn(gateInputs[0]);
+
+  // Input A
+  const inAy = isTwoInput ? cy - gh/2 - 5 : cy;
+  const inBx = cx - gw/2 - 60;
+  const inBy = cy + gh/2 + 5;
+
+  // Draw input wires
+  const wireA = gateInputs[0] ? '#00ffc8' : '#0a2a18';
+  const wireB = gateInputs[1] ? '#00ffc8' : '#0a2a18';
+  const wireOut = outVal ? '#00ffc8' : '#0a2a18';
+
+  // Wire A
+  gCtx.strokeStyle = wireA; gCtx.lineWidth = 3;
+  if (gateInputs[0]) { gCtx.shadowColor = wireA; gCtx.shadowBlur = 8; }
+  gCtx.beginPath(); gCtx.moveTo(cx - gw/2 - 60, isTwoInput ? cy - 20 : cy);
+  gCtx.lineTo(cx - gw/2, isTwoInput ? cy - 20 : cy); gCtx.stroke();
+  gCtx.shadowBlur = 0;
+
+  if (isTwoInput) {
+    // Wire B
+    gCtx.strokeStyle = wireB; gCtx.lineWidth = 3;
+    if (gateInputs[1]) { gCtx.shadowColor = wireB; gCtx.shadowBlur = 8; }
+    gCtx.beginPath(); gCtx.moveTo(cx - gw/2 - 60, cy + 20);
+    gCtx.lineTo(cx - gw/2, cy + 20); gCtx.stroke();
+    gCtx.shadowBlur = 0;
+  }
+
+  // Wire out
+  gCtx.strokeStyle = wireOut; gCtx.lineWidth = 3;
+  if (outVal) { gCtx.shadowColor = wireOut; gCtx.shadowBlur = 8; }
+  gCtx.beginPath(); gCtx.moveTo(cx + gw/2 + (g.shape.includes('and')||g.shape==='not'||g.shape.includes('or') ? 20 : 0), cy);
+  gCtx.lineTo(cx + gw/2 + 80, cy); gCtx.stroke();
+  gCtx.shadowBlur = 0;
+
+  // Draw gate
+  drawGateShape(gCtx, g, cx, cy, gw, gh);
+
+  // Input toggles
+  function drawToggle(x, y, val, label) {
+    gCtx.fillStyle = val ? g.color + '30' : '#001a0a';
+    gCtx.strokeStyle = val ? g.color : '#003018';
+    gCtx.lineWidth = 2;
+    if (val) { gCtx.shadowColor = g.color; gCtx.shadowBlur = 12; }
+    gCtx.beginPath(); gCtx.rect(x - 22, y - 18, 44, 36); gCtx.fill(); gCtx.stroke();
+    gCtx.shadowBlur = 0;
+    gCtx.fillStyle = val ? g.color : '#2a5040';
+    gCtx.font = 'bold 20px Share Tech Mono, monospace';
+    gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+    gCtx.fillText(val, x, y);
+    gCtx.fillStyle = '#2a5040'; gCtx.font = '9px Share Tech Mono, monospace';
+    gCtx.fillText(label, x, y + 26);
+  }
+
+  drawToggle(cx - gw/2 - 82, isTwoInput ? cy - 20 : cy, gateInputs[0], 'INPUT A');
+  if (isTwoInput) drawToggle(cx - gw/2 - 82, cy + 20, gateInputs[1], 'INPUT B');
+
+  // Output display
+  gCtx.fillStyle = outVal ? g.color + '20' : '#001a0a';
+  gCtx.strokeStyle = outVal ? g.color : '#003018';
+  if (outVal) { gCtx.shadowColor = g.color; gCtx.shadowBlur = 16; }
+  gCtx.lineWidth = 2;
+  gCtx.beginPath(); gCtx.rect(cx + gw/2 + 100, cy - 22, 50, 44); gCtx.fill(); gCtx.stroke();
+  gCtx.shadowBlur = 0;
+  gCtx.fillStyle = outVal ? g.color : '#2a5040';
+  gCtx.font = 'bold 24px Share Tech Mono, monospace';
+  gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+  gCtx.fillText(outVal, cx + gw/2 + 125, cy);
+  gCtx.fillStyle = '#2a5040'; gCtx.font = '9px Share Tech Mono, monospace';
+  gCtx.fillText('OUTPUT', cx + gw/2 + 125, cy + 30);
+
+  // Gate name label
+  gCtx.fillStyle = g.color;
+  gCtx.font = 'bold 14px Share Tech Mono, monospace';
+  gCtx.textAlign = 'center';
+  gCtx.fillText(g.name, cx, cy + gh/2 + 22);
+  gCtx.fillStyle = '#2a5040'; gCtx.font = '10px Share Tech Mono, monospace';
+  gCtx.fillText(g.symbol, cx, cy + gh/2 + 36);
+
+  // Tap hint
+  gCtx.fillStyle = '#1a3020'; gCtx.font = '9px Share Tech Mono, monospace';
+  gCtx.fillText('TAP INPUT BOXES TO TOGGLE', cx, H - 16);
+}
+
+// Gate canvas click
+gateCanvas.addEventListener('click', e => {
+  const rect = gateCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const cx = gateCanvas.width/2, cy = gateCanvas.height/2;
+  const gw = 90, gh = 70;
+  const isTwoInput = activeGate.inputs === 2;
+  const ax = cx - gw/2 - 82, ay = isTwoInput ? cy - 20 : cy;
+  const bx = cx - gw/2 - 82, by = cy + 20;
+  if (Math.abs(x-ax) < 22 && Math.abs(y-ay) < 18) { gateInputs[0] ^= 1; }
+  if (isTwoInput && Math.abs(x-bx) < 22 && Math.abs(y-by) < 18) { gateInputs[1] ^= 1; }
+});
+gateCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const touch = e.changedTouches[0];
+  const rect = gateCanvas.getBoundingClientRect();
+  const x = touch.clientX - rect.left, y = touch.clientY - rect.top;
+  const cx = gateCanvas.width/2, cy = gateCanvas.height/2;
+  const gw = 90, gh = 70;
+  const isTwoInput = activeGate.inputs === 2;
+  const ax = cx - gw/2 - 82, ay = isTwoInput ? cy - 20 : cy;
+  const bx = cx - gw/2 - 82, by = cy + 20;
+  if (Math.abs(x-ax) < 30 && Math.abs(y-ay) < 25) { gateInputs[0] ^= 1; }
+  if (isTwoInput && Math.abs(x-bx) < 30 && Math.abs(y-by) < 25) { gateInputs[1] ^= 1; }
+}, {passive:false});
+
+// ———— HALF ADDER ————
+let adderInputs = [0, 0];
+const adderCanvas = document.getElementById('adderCanvas');
+const aCtx = adderCanvas.getContext('2d');
+
+function resizeAdderCanvas() {
+  adderCanvas.width = document.querySelector('.adder-main').offsetWidth;
+  adderCanvas.height = document.querySelector('.adder-main').offsetHeight;
+}
+
+function drawAdder() {
+  const W = adderCanvas.width, H = adderCanvas.height;
+  aCtx.fillStyle = '#000d05'; aCtx.fillRect(0,0,W,H);
+  aCtx.strokeStyle = '#001a0a'; aCtx.lineWidth = 1;
+  for (let x=0;x<W;x+=40){aCtx.beginPath();aCtx.moveTo(x,0);aCtx.lineTo(x,H);aCtx.stroke();}
+  for (let y=0;y<H;y+=40){aCtx.beginPath();aCtx.moveTo(0,y);aCtx.lineTo(W,y);aCtx.stroke();}
+
+  const a = adderInputs[0], b = adderInputs[1];
+  const sum = a ^ b;
+  const carry = a & b;
+
+  // Update display
+  document.getElementById('adderResult').textContent = `${a} + ${b} = ${carry}${sum}₂ = ${a+b}`;
+  const explains = [
+    [0,0]: '0+0: Both 0. XOR=0 (different? NO). AND=0 (both 1? NO). Result: 0.',
+    [0,1]: '0+1: Different! XOR=1. AND=0 (not both 1). Result: 01₂ = 1.',
+    [1,0]: '1+0: Different! XOR=1. AND=0 (not both 1). Result: 01₂ = 1.',
+    [1,1]: '1+1: Same! XOR=0. AND=1 (CARRY! both were 1). Result: 10₂ = 2. This is how all addition overflows.',
+  ];
+  const key = `${a},${b}`;
+  const msgs = {
+    '0,0':'0 + 0: Both zero. XOR(different?) = <span>0</span>. AND(both 1?) = <span>0</span>. Sum = 0, Carry = 0.',
+    '0,1':'0 + 1: Different! XOR = <span>1</span>. AND = <span>0</span> (not both 1). Sum = 1, Carry = 0.',
+    '1,0':'1 + 0: Different! XOR = <span>1</span>. AND = <span>0</span>. Sum = 1, Carry = 0.',
+    '1,1':'1 + 1: Same! XOR = <span>0</span>. AND = <span>1</span> (CARRY! Both were 1). Sum = 0, Carry = 1. Binary: 10 = decimal 2.',
+  };
+  document.getElementById('adderExplain').innerHTML = msgs[key] || 'Click the input bits to flip them.';
+
+  const cx = W/2, cy = H/2;
+  const gw = 70, gh = 50;
+
+  // Layout: A, B inputs → XOR gate (sum) and AND gate (carry)
+  const xorX = cx - 60, xorY = cy - 50;
+  const andX = cx - 60, andY = cy + 50;
+
+  function wire(x1,y1,x2,y2,on) {
+    aCtx.strokeStyle = on ? '#00ffc8' : '#001a0a';
+    aCtx.lineWidth = 2.5;
+    if (on) { aCtx.shadowColor = '#00ffc8'; aCtx.shadowBlur = 8; }
+    aCtx.beginPath(); aCtx.moveTo(x1,y1); aCtx.lineTo(x2,y2); aCtx.stroke();
+    aCtx.shadowBlur = 0;
+  }
+
+  // Input A toggle
+  drawAdderToggle(aCtx, 70, cy - 50, a, 'A', '#00ffc8');
+  drawAdderToggle(aCtx, 70, cy + 50, b, 'B', '#facc15');
+
+  // Wires from inputs to gates
+  wire(110, cy-50, xorX-35, xorY-12, a);
+  wire(110, cy-50, xorX-35, xorY+12, a);
+
+  // B to both gates
+  wire(110, cy+50, andX-35, andY-12, b);
+  wire(110, cy+50, andX-35, andY+12, b);
+
+  // But actually route them properly
+  aCtx.strokeStyle = a ? '#00ffc8' : '#001a0a'; aCtx.lineWidth = 2;
+  if (a) { aCtx.shadowColor = '#00ffc8'; aCtx.shadowBlur = 6; }
+  // A to XOR and AND top
+  aCtx.beginPath(); aCtx.moveTo(110,cy-50); aCtx.lineTo(160,cy-50); aCtx.lineTo(160,xorY-15); aCtx.lineTo(xorX-gw/2,xorY-15); aCtx.stroke();
+  aCtx.beginPath(); aCtx.moveTo(160,cy-50); aCtx.lineTo(160,andY-15); aCtx.lineTo(andX-gw/2,andY-15); aCtx.stroke();
+  aCtx.shadowBlur = 0;
+
+  aCtx.strokeStyle = b ? '#facc15' : '#001a0a'; aCtx.lineWidth = 2;
+  if (b) { aCtx.shadowColor = '#facc15'; aCtx.shadowBlur = 6; }
+  aCtx.beginPath(); aCtx.moveTo(110,cy+50); aCtx.lineTo(170,cy+50); aCtx.lineTo(170,xorY+15); aCtx.lineTo(xorX-gw/2,xorY+15); aCtx.stroke();
+  aCtx.beginPath(); aCtx.moveTo(170,cy+50); aCtx.lineTo(170,andY+15); aCtx.lineTo(andX-gw/2,andY+15); aCtx.stroke();
+  aCtx.shadowBlur = 0;
+
+  // Draw XOR gate
+  drawMiniGate(aCtx, gates[3], xorX, xorY, gw, gh, sum);
+  aCtx.fillStyle = '#facc15'; aCtx.font = '9px Share Tech Mono, monospace';
+  aCtx.textAlign = 'center'; aCtx.fillText('XOR', xorX, xorY + gh/2 + 14);
+  aCtx.fillStyle = '#2a5040'; aCtx.fillText('(DIFFERENT?)', xorX, xorY + gh/2 + 25);
+
+  // Draw AND gate
+  drawMiniGate(aCtx, gates[0], andX, andY, gw, gh, carry);
+  aCtx.fillStyle = '#facc15'; aCtx.font = '9px Share Tech Mono, monospace';
+  aCtx.textAlign = 'center'; aCtx.fillText('AND', andX, andY + gh/2 + 14);
+  aCtx.fillStyle = '#2a5040'; aCtx.fillText('(BOTH 1?)', andX, andY + gh/2 + 25);
+
+  // Output wires
+  wire(xorX + gw/2 + 8, xorY, cx + 120, xorY, sum);
+  wire(andX + gw/2 + 8, andY, cx + 120, andY, carry);
+
+  // Output boxes
+  drawOutBox(aCtx, cx + 145, xorY, sum, 'SUM');
+  drawOutBox(aCtx, cx + 145, andY, carry, 'CARRY');
+}
+
+function drawAdderToggle(ctx, x, y, val, label, col) {
+  ctx.fillStyle = val ? col + '25' : '#001a0a';
+  ctx.strokeStyle = val ? col : '#003018';
+  ctx.lineWidth = 2;
+  if (val) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+  ctx.beginPath(); ctx.rect(x-25, y-20, 50, 40); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = val ? col : '#2a5040';
+  ctx.font = 'bold 20px Share Tech Mono, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(val, x, y);
+  ctx.fillStyle = '#2a5040'; ctx.font = '9px Share Tech Mono, monospace';
+  ctx.textBaseline = 'top'; ctx.fillText(label, x, y + 24);
+}
+
+function drawMiniGate(ctx, gate, cx, cy, w, h, outVal) {
+  ctx.strokeStyle = outVal ? gate.color : '#003018';
+  ctx.fillStyle = outVal ? gate.color + '20' : '#001a0a';
+  ctx.lineWidth = 2;
+  if (outVal) { ctx.shadowColor = gate.color; ctx.shadowBlur = 10; }
+  drawGateShape(ctx, {...gate, color: outVal ? gate.color : '#003018'}, cx, cy, w, h);
+  ctx.shadowBlur = 0;
+}
+
+function drawOutBox(ctx, x, y, val, label) {
+  ctx.fillStyle = val ? '#00ffc820' : '#001a0a';
+  ctx.strokeStyle = val ? '#00ffc8' : '#003018';
+  ctx.lineWidth = 2;
+  if (val) { ctx.shadowColor = '#00ffc8'; ctx.shadowBlur = 12; }
+  ctx.beginPath(); ctx.rect(x - 30, y - 22, 60, 44); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = val ? '#00ffc8' : '#2a5040';
+  ctx.font = 'bold 22px Share Tech Mono, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(val, x, y);
+  ctx.fillStyle = '#2a5040'; ctx.font = '9px Share Tech Mono, monospace';
+  ctx.textBaseline = 'top'; ctx.fillText(label, x, y + 26);
+}
+
+adderCanvas.addEventListener('click', e => {
+  const rect = adderCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const W = adderCanvas.width, H = adderCanvas.height;
+  const cy = H/2;
+  if (Math.abs(x-70) < 25 && Math.abs(y-(cy-50)) < 20) adderInputs[0] ^= 1;
+  if (Math.abs(x-70) < 25 && Math.abs(y-(cy+50)) < 20) adderInputs[1] ^= 1;
+});
+adderCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  const rect = adderCanvas.getBoundingClientRect();
+  const x = t.clientX - rect.left, y = t.clientY - rect.top;
+  const cy = adderCanvas.height/2;
+  if (Math.abs(x-70) < 35 && Math.abs(y-(cy-50)) < 30) adderInputs[0] ^= 1;
+  if (Math.abs(x-70) < 35 && Math.abs(y-(cy+50)) < 30) adderInputs[1] ^= 1;
+}, {passive:false});
+
+// ———— CALCULATOR ————
+let calcVal = 0, calcPrev = 0, calcOpCurrent = null, calcNewNum = true;
+
+function toBin(n, bits=8) {
+  return (n >>> 0).toString(2).padStart(bits,'0');
+}
+
+function updateCalcDisplay() {
+  document.getElementById('calcDisplay').textContent = calcVal;
+  document.getElementById('calcBinary').textContent = 'BINARY: ' + toBin(Math.abs(calcVal));
+  if (calcOpCurrent) document.getElementById('calcOp').textContent = `${calcPrev} ${calcOpCurrent}`;
+  else document.getElementById('calcOp').textContent = '';
+
+  // Bit trace
+  const bits = toBin(Math.abs(calcVal));
+  document.getElementById('bitTrace').innerHTML = bits.split('').map((b,i) => `
+    <div class="bt-bit ${b==='1'?'on':'off'}">${b}</div>
+  `).join('') + `<span style="font-size:9px;color:var(--muted);margin-left:8px;font-family:Share Tech Mono,monospace;">= ${calcVal}</span>`;
+}
+
+function calcInput(d) {
+  if (calcNewNum) { calcVal = parseInt(d); calcNewNum = false; }
+  else { calcVal = parseInt(String(calcVal) + d); }
+  if (calcVal > 99999) calcVal = parseInt(d);
+  updateCalcDisplay();
+}
+
+function calcOp(op) {
+  calcPrev = calcVal;
+  calcOpCurrent = op;
+  calcNewNum = true;
+}
+
+function calcEquals() {
+  if (!calcOpCurrent) return;
+  const a = calcPrev, b = calcVal;
+  let r;
+  if (calcOpCurrent === '+') r = a + b;
+  else if (calcOpCurrent === '−') r = a - b;
+  else if (calcOpCurrent === '×') r = a * b;
+  else if (calcOpCurrent === '÷') r = b !== 0 ? Math.floor(a/b) : 0;
+  else if (calcOpCurrent === 'AND') r = a & b;
+  else if (calcOpCurrent === 'OR') r = a | b;
+  else if (calcOpCurrent === 'XOR') r = a ^ b;
+  else r = a;
+  calcVal = r;
+  calcOpCurrent = null;
+  calcNewNum = true;
+  updateCalcDisplay();
+}
+
+function calcNOT() { calcVal = (~calcVal) & 0xFF; updateCalcDisplay(); }
+function calcClear() { calcVal = 0; calcPrev = 0; calcOpCurrent = null; calcNewNum = true; updateCalcDisplay(); }
+
+// ———— VIEW SWITCHING ————
+function switchView(v) {
+  document.querySelectorAll('.view-tab').forEach((b,i) => {
+    const names = ['gates','adder','calc'];
+    b.classList.toggle('active', names[i] === v);
+  });
+  document.getElementById('view-gates').style.display = v==='gates' ? 'flex' : 'none';
+  document.getElementById('view-adder').style.display = v==='adder' ? 'flex' : 'none';
+  document.getElementById('view-calc').style.display = v==='calc' ? 'flex' : 'none';
+  if (v==='adder') setTimeout(resizeAdderCanvas, 50);
+  if (v==='gates') setTimeout(resizeGateCanvas, 50);
+}
+
+// ———— ANIMATION LOOP ————
+function mainLoop() {
+  drawGateInteractive();
+  drawAdder();
+  requestAnimationFrame(mainLoop);
+}
+
+// Init
+buildTruthTable();
+selectGate(0);
+resizeGateCanvas();
+updateCalcDisplay();
+
+window.addEventListener('resize', () => { resizeGateCanvas(); resizeAdderCanvas(); });
+mainLoop();
+</script>
+</body>
+</html>

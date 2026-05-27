@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="THE LAB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>THE LAB</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@300;400;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #0f0f1a;
+    --border: #1e1e3a;
+    --accent1: #00ffc8;
+    --accent2: #ff6b35;
+    --accent3: #a78bfa;
+    --accent4: #facc15;
+    --accent5: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --glow1: rgba(0,255,200,0.15);
+    --glow2: rgba(255,107,53,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier Prime', monospace;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Floating formula particles */
+  .formula-particle {
+    position: fixed;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: rgba(167,139,250,0.12);
+    pointer-events: none;
+    animation: floatUp linear infinite;
+    z-index: 0;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 0.8; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 10px;
+    animation: fadeDown 0.8s ease forwards;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .lab-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(52px, 12vw, 96px);
+    font-weight: 700;
+    letter-spacing: -2px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent1) 0%, var(--accent3) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(0,255,200,0.3));
+  }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-top: 8px;
+  }
+
+  /* Divider line */
+  .divider {
+    width: 100%;
+    max-width: 600px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent1), var(--accent3), var(--accent2), transparent);
+    margin: 28px 0;
+    opacity: 0.4;
+  }
+
+  /* Grid of worlds */
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .world-card {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px 24px;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+    animation: fadeUp 0.6s ease forwards;
+    opacity: 0;
+  }
+
+  .world-card:nth-child(1) { animation-delay: 0.1s; --card-accent: var(--accent1); }
+  .world-card:nth-child(2) { animation-delay: 0.2s; --card-accent: var(--accent2); }
+  .world-card:nth-child(3) { animation-delay: 0.3s; --card-accent: var(--accent4); }
+  .world-card:nth-child(4) { animation-delay: 0.4s; --card-accent: var(--accent3); }
+  .world-card:nth-child(5) { animation-delay: 0.5s; --card-accent: var(--accent5); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .world-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(var(--card-accent-rgb), 0.04) 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .world-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--card-accent);
+  }
+
+  .world-card:hover::before { opacity: 1; }
+
+  /* Glow line on left */
+  .world-card::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--card-accent);
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 0 12px var(--card-accent);
+  }
+  .world-card:hover::after { opacity: 1; }
+
+  .card-number {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--card-accent);
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    opacity: 0.7;
+  }
+
+  .card-icon {
+    font-size: 36px;
+    margin-bottom: 14px;
+    display: block;
+    filter: drop-shadow(0 0 8px currentColor);
+  }
+
+  .card-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--card-accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+    font-family: 'Courier Prime', monospace;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Status bar at bottom */
+  .status-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 32px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 24px;
+    z-index: 10;
+  }
+
+  .status-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent1);
+    box-shadow: 0 0 6px var(--accent1);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-item.offline .status-dot {
+    background: var(--accent4);
+    box-shadow: 0 0 6px var(--accent4);
+  }
+
+  /* Scanline effect */
+  .scanlines {
+    position: fixed; inset: 0; z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+  }
+
+  /* Corner decorations */
+  .corner {
+    position: fixed;
+    width: 40px; height: 40px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .corner-tl { top: 12px; left: 12px; border-top: 1px solid var(--accent1); border-left: 1px solid var(--accent1); opacity: 0.4; }
+  .corner-tr { top: 12px; right: 12px; border-top: 1px solid var(--accent1); border-right: 1px solid var(--accent1); opacity: 0.4; }
+  .corner-bl { bottom: 44px; left: 12px; border-bottom: 1px solid var(--accent1); border-left: 1px solid var(--accent1); opacity: 0.4; }
+  .corner-br { bottom: 44px; right: 12px; border-bottom: 1px solid var(--accent1); border-right: 1px solid var(--accent1); opacity: 0.4; }
+
+  /* Active press effect for touch */
+  .world-card:active {
+    transform: scale(0.98);
+    transition: transform 0.1s;
+  }
+</style>
+</head>
+<body>
+
+<canvas class="bg-canvas" id="bgCanvas"></canvas>
+<div class="scanlines"></div>
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="lab-label">— personal science lab —</div>
+    <h1>THE LAB</h1>
+    <div class="subtitle">5 WORLDS · INFINITE EXPERIMENTS</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="worlds-grid">
+
+    <a class="world-card" href="universe.html">
+      <div class="card-number">WORLD 01 /</div>
+      <span class="card-icon">🌌</span>
+      <div class="card-title">Universe Scale</div>
+      <div class="card-desc">From the Planck length to the edge of the observable universe. Scroll through 62 orders of magnitude.</div>
+      <div class="card-tags">
+        <span class="tag">scale</span>
+        <span class="tag">space</span>
+        <span class="tag">numbers</span>
+      </div>
+    </a>
+
+    <a class="world-card" href="formula.html">
+      <div class="card-number">WORLD 02 /</div>
+      <span class="card-icon">∑</span>
+      <div class="card-title">Formula Lab</div>
+      <div class="card-desc">Draw formulas, explore famous equations, or invent your own. Name it. Define it. Own it.</div>
+      <div class="card-tags">
+        <span class="tag">draw</span>
+        <span class="tag">graph</span>
+        <span class="tag">invent</span>
+      </div>
+    </a>
+
+    <a class="world-card" href="resonance.html">
+      <div class="card-number">WORLD 03 /</div>
+      <span class="card-icon">💥</span>
+      <div class="card-title">Resonance Destroyer</div>
+      <div class="card-desc">Every object has a frequency that destroys it. Find it. Crank it. Watch it shatter.</div>
+      <div class="card-tags">
+        <span class="tag">frequency</span>
+        <span class="tag">physics</span>
+        <span class="tag">destroy</span>
+      </div>
+    </a>
+
+    <a class="world-card" href="waveform.html">
+      <div class="card-number">WORLD 04 /</div>
+      <span class="card-icon">🎙️</span>
+      <div class="card-title">Waveform Lab</div>
+      <div class="card-desc">Record your voice. Hear how animals sound at their real frequencies. See sound as pure math.</div>
+      <div class="card-tags">
+        <span class="tag">record</span>
+        <span class="tag">animals</span>
+        <span class="tag">waves</span>
+      </div>
+    </a>
+
+    <a class="world-card" href="logic.html">
+      <div class="card-number">WORLD 05 /</div>
+      <span class="card-icon">⚡</span>
+      <div class="card-title">Logic Gate Calculator</div>
+      <div class="card-desc">Build a real calculator from AND, OR, NOT gates. This is how every computer thinks — at the very bottom.</div>
+      <div class="card-tags">
+        <span class="tag">gates</span>
+        <span class="tag">binary</span>
+        <span class="tag">circuits</span>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<div class="status-bar">
+  <div class="status-item">
+    <div class="status-dot"></div>
+    <span>SYSTEMS ONLINE</span>
+  </div>
+  <div class="status-item offline">
+    <div class="status-dot"></div>
+    <span>OFFLINE READY</span>
+  </div>
+  <div class="status-item" id="clock">
+    <span>--:--:--</span>
+  </div>
+</div>
+
+<script>
+// Floating formula particles
+const formulas = ['E=mc²','∑','∫dx','π','∇','λ','Δx·Δp≥ℏ/2','F=ma','∞','√-1','∂/∂t','e^iπ+1=0','∮','⊕','∧','∨','¬','∀x','∃','⟨ψ|'];
+for (let i = 0; i < 22; i++) {
+  const el = document.createElement('div');
+  el.className = 'formula-particle';
+  el.textContent = formulas[Math.floor(Math.random() * formulas.length)];
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.animationDuration = (18 + Math.random() * 20) + 's';
+  el.style.animationDelay = (-Math.random() * 20) + 's';
+  el.style.fontSize = (9 + Math.random() * 10) + 'px';
+  document.body.appendChild(el);
+}
+
+// Background canvas — subtle grid + node connections
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, nodes = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  nodes = Array.from({length: 35}, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3
+  }));
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // Grid
+  ctx.strokeStyle = 'rgba(30,30,58,0.5)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Move nodes
+  nodes.forEach(n => {
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 0 || n.x > W) n.vx *= -1;
+    if (n.y < 0 || n.y > H) n.vy *= -1;
+  });
+
+  // Connections
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 140) {
+        ctx.strokeStyle = `rgba(0,255,200,${0.06 * (1 - dist/140)})`;
+        ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
+      }
+    }
+  }
+
+  // Dots
+  nodes.forEach(n => {
+    ctx.beginPath(); ctx.arc(n.x, n.y, 1.5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,255,200,0.25)'; ctx.fill();
+  });
+
+  requestAnimationFrame(draw);
+}
+
+resize();
+draw();
+window.addEventListener('resize', resize);
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').querySelector('span').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

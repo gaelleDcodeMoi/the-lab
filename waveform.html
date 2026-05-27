@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="THE LAB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Waveform Lab — THE LAB</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@300;400;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+  :root{--bg:#05000d;--panel:#090014;--border:#16003a;--accent:#c084fc;--accent2:#38bdf8;--accent3:#f472b6;--accent4:#facc15;--accent5:#00ffc8;--text:#e2e8f0;--muted:#4b3a6b;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Courier Prime',monospace;}
+
+  .back-btn{position:fixed;top:16px;left:16px;z-index:200;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--accent);text-decoration:none;border:1px solid var(--accent);padding:6px 12px;border-radius:2px;opacity:0.7;transition:opacity 0.2s;background:rgba(5,0,13,0.9);}
+  .back-btn:hover{opacity:1;}
+
+  /* Layout */
+  .layout{display:grid;grid-template-columns:260px 1fr;height:100vh;}
+
+  /* Sidebar */
+  .sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:60px 12px 12px;display:flex;flex-direction:column;gap:16px;}
+
+  .section-title{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+
+  /* Voice record */
+  .record-section{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:14px;}
+  .record-btn{width:100%;padding:12px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;background:var(--accent3);border:none;color:var(--bg);cursor:pointer;border-radius:2px;text-transform:uppercase;font-weight:bold;transition:all 0.2s;margin-bottom:8px;}
+  .record-btn:hover{opacity:0.85;}
+  .record-btn.recording{background:#ff2255;animation:recPulse 0.6s infinite alternate;}
+  @keyframes recPulse{from{opacity:1;}to{opacity:0.6;}}
+  .record-hint{font-size:11px;color:var(--muted);line-height:1.5;}
+
+  /* Animal cards */
+  .animal-card{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:10px 12px;cursor:pointer;transition:border-color 0.2s,transform 0.1s;margin-bottom:6px;}
+  .animal-card:hover{border-color:var(--accent);transform:translateX(2px);}
+  .animal-card.active{border-color:var(--accent);border-left:3px solid var(--accent);}
+  .animal-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+  .animal-emoji{font-size:20px;}
+  .animal-name{font-size:13px;color:var(--text);}
+  .animal-freq{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent);}
+  .animal-why{font-size:10px;color:var(--muted);line-height:1.4;margin-top:4px;}
+
+  /* Main area */
+  .main{display:flex;flex-direction:column;overflow:hidden;}
+
+  /* Active display */
+  .active-bar{padding:12px 20px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .source-name{font-family:'Oswald',sans-serif;font-size:22px;font-weight:600;color:var(--accent);}
+  .source-freq{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--accent4);}
+  .source-fact{font-size:11px;color:var(--muted);max-width:400px;line-height:1.4;}
+
+  /* Transport controls */
+  .transport{padding:10px 20px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .t-btn{padding:8px 16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;border-radius:2px;text-transform:uppercase;transition:all 0.2s;}
+  .t-btn:hover,.t-btn.active{border-color:var(--accent);color:var(--accent);}
+  .t-btn.play-active{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+
+  .pitch-group{display:flex;align-items:center;gap:8px;margin-left:auto;}
+  .pitch-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;}
+  .pitch-slider{width:80px;accent-color:var(--accent);}
+  .pitch-val{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent4);width:40px;}
+
+  /* Big waveform */
+  #bigWave{display:block;flex:1;}
+
+  /* Spectrogram */
+  .spectro-section{height:130px;border-top:1px solid var(--border);position:relative;overflow:hidden;background:#030008;}
+  #spectroCanvas{display:block;width:100%;height:100%;}
+  .spectro-label{position:absolute;top:6px;left:12px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;}
+  .spectro-freq-labels{position:absolute;top:0;right:12px;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:4px 0;}
+  .freq-lbl{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);}
+
+  /* Layer mixer */
+  .mixer{padding:10px 20px;border-top:1px solid var(--border);background:var(--panel);display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .mix-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;}
+  .mix-btn{padding:6px 12px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;border-radius:2px;text-transform:uppercase;transition:all 0.2s;}
+  .mix-btn:hover{border-color:var(--accent3);color:var(--accent3);}
+  .mix-btn.layered{background:var(--accent3)20;border-color:var(--accent3);color:var(--accent3);}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  @media(max-width:700px){
+    .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+    .sidebar{flex-direction:row;overflow-x:auto;padding:52px 8px 8px;flex-wrap:nowrap;height:auto;max-height:180px;}
+    .record-section,.animal-card{min-width:160px;flex-shrink:0;}
+  }
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">← THE LAB</a>
+
+<div class="layout">
+  <div class="sidebar">
+    <!-- Voice -->
+    <div>
+      <div class="section-title">YOUR VOICE</div>
+      <div class="record-section">
+        <button class="record-btn" id="recordBtn" onclick="toggleRecord()">🎙️ RECORD</button>
+        <div class="record-hint" id="recordHint">Tap to record your voice and see it as a waveform in real time.</div>
+      </div>
+    </div>
+
+    <!-- Animals -->
+    <div>
+      <div class="section-title">ANIMAL FREQUENCIES</div>
+      <div id="animalList"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="active-bar">
+      <div>
+        <div class="source-name" id="sourceName">Select a sound →</div>
+        <div class="source-freq" id="sourceFreq"></div>
+      </div>
+      <div class="source-fact" id="sourceFact">Choose your voice or an animal to see and hear how their sound looks as pure mathematics.</div>
+    </div>
+
+    <div class="transport">
+      <button class="t-btn" id="playBtn" onclick="togglePlay()">▶ PLAY</button>
+      <button class="t-btn" onclick="stopAll()">⏹ STOP</button>
+      <button class="t-btn" id="loopBtn" onclick="toggleLoop()">↻ LOOP</button>
+      <div class="pitch-group">
+        <span class="pitch-label">PITCH ×</span>
+        <input type="range" class="pitch-slider" id="pitchSlider" min="0.1" max="4" step="0.05" value="1" oninput="onPitchChange(this.value)">
+        <span class="pitch-val" id="pitchVal">1.0×</span>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);letter-spacing:1px;" id="noteDisplay"></div>
+    </div>
+
+    <canvas id="bigWave"></canvas>
+
+    <div class="spectro-section">
+      <canvas id="spectroCanvas"></canvas>
+      <div class="spectro-label">FREQUENCY SPECTRUM</div>
+      <div class="spectro-freq-labels">
+        <span class="freq-lbl">HIGH</span>
+        <span class="freq-lbl">MID</span>
+        <span class="freq-lbl">LOW</span>
+      </div>
+    </div>
+
+    <div class="mixer">
+      <span class="mix-label">LAYER:</span>
+      <button class="mix-btn" id="layerWhale" onclick="toggleLayer('whale')">🐋 WHALE</button>
+      <button class="mix-btn" id="layerBat" onclick="toggleLayer('bat')">🦇 BAT</button>
+      <button class="mix-btn" id="layerElephant" onclick="toggleLayer('elephant')">🐘 ELEPHANT</button>
+      <button class="mix-btn" onclick="clearLayers()">CLEAR LAYERS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const animals = [
+  {
+    name:'Blue Whale Song', emoji:'🐋', baseFreq:20, harmonics:[1,2,3,4],
+    type:'sweep', freqStart:15, freqEnd:35, duration:4,
+    color:'#38bdf8',
+    freq:'14–40 Hz (infrasound)',
+    fact:'Whale song travels up to 10,000 km through the ocean. The low frequency barely loses energy in water. A whale in the Pacific can communicate with a whale near Japan.',
+    pattern:'sweep'
+  },
+  {
+    name:'Bat Echolocation', emoji:'🦇', baseFreq:40000, harmonics:[1,1.5,2],
+    type:'chirp', freqStart:80000, freqEnd:20000, duration:0.005,
+    color:'#a78bfa',
+    freq:'20,000–100,000 Hz (ultrasound)',
+    fact:'A bat emits 200 clicks per second when closing in on prey. Each click is so short (5 milliseconds) it can detect a moth\'s wing flap separately from its body.',
+    pattern:'echolocation'
+  },
+  {
+    name:'Elephant Rumble', emoji:'🐘', baseFreq:14, harmonics:[1,2,3,5,8],
+    type:'rumble',
+    color:'#d97706',
+    freq:'14–35 Hz (infrasound)',
+    fact:'Elephants feel each other\'s calls through their feet via the ground. They detect vibrations from 30km away. A single family\'s rumble is unique — they recognize each other\'s "voice".',
+    pattern:'rumble'
+  },
+  {
+    name:'Dolphin Clicks', emoji:'🐬', baseFreq:8000, harmonics:[1,2,4,8],
+    type:'burst',
+    color:'#22d3ee',
+    freq:'200–150,000 Hz',
+    fact:'Dolphins have a "sonic spotlight" — they can focus sound into a narrow beam. Two dolphins can have a conversation on different frequencies at the same time, like two phone calls.',
+    pattern:'clicks'
+  },
+  {
+    name:'Wolf Howl', emoji:'🐺', baseFreq:150, harmonics:[1,2,3,4,5,6],
+    type:'howl',
+    color:'#e2e8f0',
+    freq:'150–780 Hz',
+    fact:'A wolf\'s howl carries up to 10km in open terrain. Pack members respond by harmonizing — each wolf naturally sings a different note, creating a chord so humans can\'t count individuals.',
+    pattern:'howl'
+  },
+  {
+    name:'Cricket Song', emoji:'🦗', baseFreq:4800, harmonics:[1,2,3],
+    type:'chirp_insect',
+    color:'#4ade80',
+    freq:'3,000–8,000 Hz',
+    fact:'You can estimate the temperature in °F with a cricket: count chirps in 14 seconds, add 40. This works because their muscle speed is directly tied to temperature.',
+    pattern:'cricket'
+  },
+  {
+    name:'Lion Roar', emoji:'🦁', baseFreq:40, harmonics:[1,1.5,2,3,4,5],
+    type:'roar',
+    color:'#fb923c',
+    freq:'40–1200 Hz (with infrasound component)',
+    fact:'The infrasonic component of a lion\'s roar (below 18Hz) causes a physical freeze response in prey animals — even humans feel a primal paralysis before they hear the roar consciously.',
+    pattern:'roar'
+  },
+  {
+    name:'Humpback Whale Song', emoji:'🎵', baseFreq:50, harmonics:[1,2,3,4,5,6,7,8],
+    type:'complex_song',
+    color:'#818cf8',
+    freq:'30–8,000 Hz (multi-octave)',
+    fact:'Humpback songs evolve over months — all males in the Pacific learn and modify the same song. It\'s the longest non-human composition, sometimes lasting 20 hours.',
+    pattern:'humpback'
+  },
+];
+
+let audioCtx = null;
+let activeAnimal = null;
+let currentNodes = [];
+let isPlaying = false;
+let isLooping = false;
+let isRecording = false;
+let mediaStream = null;
+let analyserNode = null;
+let analyserData = null;
+let pitchMult = 1;
+let layeredAnimals = new Set();
+let waveT = 0;
+let spectroColumns = [];
+
+// Build animal list
+document.getElementById('animalList').innerHTML = animals.map((a,i) => `
+  <div class="animal-card" onclick="selectAnimal(${i})">
+    <div class="animal-header">
+      <span class="animal-emoji">${a.emoji}</span>
+      <div>
+        <div class="animal-name">${a.name}</div>
+        <div class="animal-freq" style="color:${a.color}">${a.freq}</div>
+      </div>
+    </div>
+    <div class="animal-why">${a.fact.slice(0,80)}...</div>
+  </div>
+`).join('');
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function selectAnimal(i) {
+  activeAnimal = animals[i];
+  document.querySelectorAll('.animal-card').forEach((c,j) => c.classList.toggle('active', j===i));
+  document.getElementById('sourceName').textContent = activeAnimal.emoji + ' ' + activeAnimal.name;
+  document.getElementById('sourceFreq').textContent = activeAnimal.freq;
+  document.getElementById('sourceFact').textContent = activeAnimal.fact;
+  stopAll();
+}
+
+function makeAnimalSound(animal, ctx, destination, pitchFactor = 1) {
+  const nodes = [];
+  const now = ctx.currentTime;
+  const baseFreq = animal.baseFreq * pitchFactor;
+
+  if (animal.pattern === 'sweep') {
+    // Whale sweep
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(destination);
+    osc.frequency.setValueAtTime(animal.freqStart * pitchFactor, now);
+    osc.frequency.exponentialRampToValueAtTime(animal.freqEnd * pitchFactor, now + 2);
+    osc.frequency.exponentialRampToValueAtTime(animal.freqStart * pitchFactor, now + 4);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.3, now + 0.5);
+    gain.gain.linearRampToValueAtTime(0.3, now + 3.5);
+    gain.gain.linearRampToValueAtTime(0, now + 4);
+    osc.start(now); osc.stop(now + 4);
+    nodes.push(osc, gain);
+
+  } else if (animal.pattern === 'echolocation') {
+    // Bat - rapid clicks
+    for (let i = 0; i < 8; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(destination);
+      const t = now + i * 0.12;
+      const f = Math.min(20000, (40000 - i * 2000) * pitchFactor);
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.3, t + 0.08);
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.start(t); osc.stop(t + 0.1);
+      nodes.push(osc, gain);
+    }
+
+  } else if (animal.pattern === 'rumble') {
+    // Elephant - low rumble with harmonics
+    animal.harmonics.forEach((h, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(destination);
+      osc.frequency.value = baseFreq * h;
+      osc.type = idx === 0 ? 'sawtooth' : 'sine';
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.15 / (idx + 1), now + 0.3);
+      gain.gain.linearRampToValueAtTime(0.15 / (idx + 1), now + 2.5);
+      gain.gain.linearRampToValueAtTime(0, now + 3);
+      osc.start(now); osc.stop(now + 3);
+      nodes.push(osc, gain);
+    });
+
+  } else if (animal.pattern === 'clicks') {
+    // Dolphin burst
+    for (let i = 0; i < 12; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(destination);
+      const t = now + i * 0.05;
+      osc.frequency.value = (6000 + Math.random() * 4000) * pitchFactor;
+      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      osc.start(t); osc.stop(t + 0.05);
+      nodes.push(osc, gain);
+    }
+
+  } else if (animal.pattern === 'howl') {
+    // Wolf howl
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.connect(gain); gain.connect(destination);
+    osc.frequency.setValueAtTime(200 * pitchFactor, now);
+    osc.frequency.linearRampToValueAtTime(500 * pitchFactor, now + 1.5);
+    osc.frequency.linearRampToValueAtTime(300 * pitchFactor, now + 3);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.25, now + 0.3);
+    gain.gain.linearRampToValueAtTime(0.2, now + 2.5);
+    gain.gain.linearRampToValueAtTime(0, now + 3.5);
+    osc.start(now); osc.stop(now + 4);
+    nodes.push(osc, gain);
+
+  } else if (animal.pattern === 'cricket') {
+    // Cricket - rapid chirps
+    for (let burst = 0; burst < 4; burst++) {
+      for (let c = 0; c < 3; c++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(destination);
+        const t = now + burst * 0.6 + c * 0.04;
+        osc.frequency.value = 4800 * pitchFactor;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+        osc.start(t); osc.stop(t + 0.04);
+        nodes.push(osc, gain);
+      }
+    }
+
+  } else if (animal.pattern === 'roar') {
+    // Lion roar - complex
+    for (let h = 0; h < 6; h++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = h < 2 ? 'sawtooth' : 'square';
+      osc.connect(gain); gain.connect(destination);
+      osc.frequency.setValueAtTime((40 + h * 15) * pitchFactor, now);
+      osc.frequency.linearRampToValueAtTime((80 + h * 20) * pitchFactor, now + 1);
+      osc.frequency.linearRampToValueAtTime((40 + h * 10) * pitchFactor, now + 3);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.1 / (h + 1), now + 0.4);
+      gain.gain.linearRampToValueAtTime(0.08 / (h + 1), now + 2.5);
+      gain.gain.linearRampToValueAtTime(0, now + 4);
+      osc.start(now); osc.stop(now + 4.5);
+      nodes.push(osc, gain);
+    }
+
+  } else if (animal.pattern === 'humpback') {
+    // Complex multi-phrase song
+    const phrases = [
+      {f:200, to:400, dur:1}, {f:600, to:300, dur:0.8},
+      {f:800, to:1200, dur:0.5}, {f:400, to:600, dur:1.2},
+    ];
+    let t = now;
+    phrases.forEach(phrase => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(destination);
+      osc.frequency.setValueAtTime(phrase.f * pitchFactor, t);
+      osc.frequency.exponentialRampToValueAtTime(phrase.to * pitchFactor, t + phrase.dur);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.2, t + 0.1);
+      gain.gain.linearRampToValueAtTime(0.15, t + phrase.dur - 0.1);
+      gain.gain.linearRampToValueAtTime(0, t + phrase.dur);
+      osc.start(t); osc.stop(t + phrase.dur + 0.1);
+      nodes.push(osc, gain);
+      t += phrase.dur + 0.1;
+    });
+  }
+
+  return nodes;
+}
+
+function togglePlay() {
+  if (!activeAnimal) return;
+  if (isPlaying) { stopAll(); return; }
+  const ctx = getAudioCtx();
+
+  // Create analyser
+  analyserNode = ctx.createAnalyser();
+  analyserNode.fftSize = 2048;
+  analyserData = new Uint8Array(analyserNode.frequencyBinCount);
+  analyserNode.connect(ctx.destination);
+
+  currentNodes = makeAnimalSound(activeAnimal, ctx, analyserNode, pitchMult);
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏹ STOP';
+  document.getElementById('playBtn').classList.add('play-active');
+
+  // Auto-stop after longest sound
+  const maxDur = 6000;
+  setTimeout(() => {
+    if (isPlaying && !isLooping) {
+      stopAll();
+    } else if (isLooping && isPlaying) {
+      stopAll();
+      setTimeout(() => { if (isLooping) togglePlay(); }, 300);
+    }
+  }, maxDur);
+}
+
+function stopAll() {
+  currentNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch(e){} });
+  currentNodes = [];
+  isPlaying = false;
+  document.getElementById('playBtn').textContent = '▶ PLAY';
+  document.getElementById('playBtn').classList.remove('play-active');
+}
+
+function toggleLoop() {
+  isLooping = !isLooping;
+  document.getElementById('loopBtn').classList.toggle('active', isLooping);
+}
+
+function onPitchChange(v) {
+  pitchMult = parseFloat(v);
+  document.getElementById('pitchVal').textContent = pitchMult.toFixed(2) + '×';
+  // Show note
+  const freq = (activeAnimal ? activeAnimal.baseFreq : 440) * pitchMult;
+  const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  if (freq > 16 && freq < 8000) {
+    const semitones = Math.round(12 * Math.log2(freq / 440));
+    const note = notes[((semitones % 12) + 12) % 12];
+    const octave = 4 + Math.floor((semitones + 9) / 12);
+    document.getElementById('noteDisplay').textContent = `≈ ${note}${octave}`;
+  } else {
+    document.getElementById('noteDisplay').textContent = '';
+  }
+  if (isPlaying) { stopAll(); setTimeout(togglePlay, 100); }
+}
+
+function toggleLayer(name) {
+  const btn = document.getElementById('layer' + name.charAt(0).toUpperCase() + name.slice(1));
+  const animal = animals.find(a => a.pattern.includes(name) || a.name.toLowerCase().includes(name));
+  if (!animal) return;
+  if (layeredAnimals.has(name)) {
+    layeredAnimals.delete(name);
+    btn.classList.remove('layered');
+  } else {
+    layeredAnimals.add(name);
+    btn.classList.add('layered');
+    if (audioCtx) {
+      const nodes = makeAnimalSound(animal, audioCtx, audioCtx.destination, pitchMult);
+      currentNodes.push(...nodes);
+    }
+  }
+}
+
+function clearLayers() {
+  layeredAnimals.clear();
+  document.querySelectorAll('.mix-btn').forEach(b => b.classList.remove('layered'));
+}
+
+// ——— Recording ———
+async function toggleRecord() {
+  if (isRecording) {
+    stopRecording(); return;
+  }
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = getAudioCtx();
+    const source = ctx.createMediaStreamSource(mediaStream);
+    analyserNode = ctx.createAnalyser();
+    analyserNode.fftSize = 2048;
+    analyserData = new Uint8Array(analyserNode.frequencyBinCount);
+    source.connect(analyserNode);
+    isRecording = true;
+    activeAnimal = null;
+    document.querySelectorAll('.animal-card').forEach(c => c.classList.remove('active'));
+    document.getElementById('sourceName').textContent = '🎙️ YOUR VOICE';
+    document.getElementById('sourceFreq').textContent = 'Live input';
+    document.getElementById('sourceFact').textContent = 'Your voice is a complex wave — your vocal cords vibrate at your fundamental frequency, and your throat and mouth shape add harmonics that make your voice uniquely yours.';
+    document.getElementById('recordBtn').textContent = '⏹ STOP RECORDING';
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recordHint').textContent = 'Recording live — speak, sing, or make any sound!';
+  } catch(e) {
+    document.getElementById('recordHint').textContent = 'Microphone access denied. Please allow mic access in your browser settings.';
+  }
+}
+
+function stopRecording() {
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+  isRecording = false;
+  document.getElementById('recordBtn').textContent = '🎙️ RECORD';
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('recordHint').textContent = 'Tap to record your voice again.';
+}
+
+// ——— Canvases ———
+const bigWave = document.getElementById('bigWave');
+const bCtx = bigWave.getContext('2d');
+const spectroCanvas = document.getElementById('spectroCanvas');
+const sCtx = spectroCanvas.getContext('2d');
+
+function resizeCanvases() {
+  bigWave.width = bigWave.parentElement.getBoundingClientRect().width;
+  const totalH = bigWave.parentElement.getBoundingClientRect().height;
+  const barH = document.querySelector('.active-bar').offsetHeight;
+  const transH = document.querySelector('.transport').offsetHeight;
+  const mixH = document.querySelector('.mixer').offsetHeight;
+  const spectroH = 130;
+  bigWave.height = totalH - barH - transH - mixH - spectroH;
+
+  spectroCanvas.width = spectroCanvas.parentElement.getBoundingClientRect().width;
+  spectroCanvas.height = spectroCanvas.parentElement.getBoundingClientRect().height;
+}
+
+let syntheticT = 0;
+
+function drawBigWave() {
+  const W = bigWave.width, H = bigWave.height;
+  if (!W || !H) return;
+
+  bCtx.fillStyle = '#05000d';
+  bCtx.fillRect(0, 0, W, H);
+
+  // Grid
+  bCtx.strokeStyle = '#100030'; bCtx.lineWidth = 1;
+  for (let x = 0; x < W; x += 60) { bCtx.beginPath(); bCtx.moveTo(x,0); bCtx.lineTo(x,H); bCtx.stroke(); }
+  bCtx.beginPath(); bCtx.moveTo(0, H/2); bCtx.lineTo(W, H/2); bCtx.stroke();
+
+  syntheticT += 0.03;
+
+  if (analyserNode && analyserData) {
+    // Real waveform from analyser
+    analyserNode.getByteTimeDomainData(analyserData);
+    bCtx.beginPath();
+    const sliceW = W / analyserData.length;
+    for (let i = 0; i < analyserData.length; i++) {
+      const v = analyserData[i] / 128 - 1;
+      const y = H/2 + v * H * 0.45;
+      i === 0 ? bCtx.moveTo(0, y) : bCtx.lineTo(i * sliceW, y);
+    }
+    const col = (isRecording ? '#f472b6' : (activeAnimal ? activeAnimal.color : '#c084fc'));
+    bCtx.shadowColor = col; bCtx.shadowBlur = 10;
+    bCtx.strokeStyle = col; bCtx.lineWidth = 2; bCtx.stroke();
+    bCtx.shadowBlur = 0;
+
+    // Update spectrogram
+    analyserNode.getByteFrequencyData(analyserData);
+    const col2 = sCtx.createLinearGradient(0, 0, 0, spectroCanvas.height);
+    col2.addColorStop(0, (activeAnimal ? activeAnimal.color : '#c084fc'));
+    col2.addColorStop(1, '#05000d');
+    const colW = spectroCanvas.width / analyserData.length;
+    analyserData.forEach((v, i) => {
+      const h2 = (v / 255) * spectroCanvas.height;
+      sCtx.fillStyle = `hsl(${270 + v * 0.5},80%,${30 + v * 0.3}%)`;
+      sCtx.fillRect(i * colW, spectroCanvas.height - h2, Math.max(1, colW), h2);
+    });
+
+  } else {
+    // Synthetic display for selected animal
+    bCtx.beginPath();
+    const animal = activeAnimal;
+    if (!animal) {
+      // Idle sine
+      for (let x = 0; x < W; x++) {
+        const y = H/2 + Math.sin(x * 0.02 + syntheticT) * H * 0.1;
+        x === 0 ? bCtx.moveTo(x, y) : bCtx.lineTo(x, y);
+      }
+      bCtx.strokeStyle = '#200040'; bCtx.lineWidth = 1.5; bCtx.stroke();
+      bCtx.fillStyle = '#300060'; bCtx.font = '12px Share Tech Mono, monospace';
+      bCtx.textAlign = 'center'; bCtx.fillText('SELECT A SOUND OR RECORD YOUR VOICE', W/2, H/2 - 20);
+    } else {
+      // Synthesize waveform shape for this animal
+      for (let x = 0; x < W; x++) {
+        const t2 = x / W * Math.PI * 8 + syntheticT * (animal.baseFreq / 100);
+        let y = 0;
+        if (animal.pattern === 'echolocation') {
+          y = Math.sin(t2 * 8) * Math.exp(-((x % (W/8)) / (W/30)));
+        } else if (animal.pattern === 'cricket') {
+          y = Math.sin(t2 * 4) * (Math.sin(t2 * 0.5) > 0 ? 1 : 0);
+        } else if (animal.pattern === 'roar') {
+          y = (Math.sin(t2) + Math.sin(t2*1.5)*0.5 + Math.sin(t2*2)*0.3) * Math.sin(t2*0.1 + syntheticT*0.5);
+        } else if (animal.pattern === 'humpback') {
+          const freqMod = 1 + 0.3 * Math.sin(syntheticT * 0.5);
+          y = Math.sin(t2 * freqMod) * 0.7 + Math.sin(t2 * freqMod * 2) * 0.3;
+        } else {
+          y = animal.harmonics.reduce((acc, h, i) => acc + Math.sin(t2 * h) * (1 / (i + 1)), 0) / animal.harmonics.length;
+        }
+        const sy = H/2 + y * H * 0.38;
+        x === 0 ? bCtx.moveTo(x, sy) : bCtx.lineTo(x, sy);
+      }
+      bCtx.shadowColor = animal.color; bCtx.shadowBlur = 8;
+      bCtx.strokeStyle = animal.color; bCtx.lineWidth = 2; bCtx.stroke();
+      bCtx.shadowBlur = 0;
+
+      // Freq label
+      bCtx.fillStyle = animal.color + '80';
+      bCtx.font = '11px Share Tech Mono, monospace';
+      bCtx.textAlign = 'left';
+      bCtx.fillText(animal.freq, 16, 20);
+    }
+
+    // Spectrogram idle
+    if (!analyserNode) {
+      sCtx.fillStyle = '#030008'; sCtx.fillRect(0,0,spectroCanvas.width,spectroCanvas.height);
+      if (animal) {
+        // Draw synthetic spectrum bar
+        const numBars = 80;
+        for (let i = 0; i < numBars; i++) {
+          const norm = i / numBars;
+          let h = 0;
+          if (animal.pattern === 'echolocation') h = norm > 0.6 ? (1 - norm) * 0.9 : 0.05;
+          else if (animal.pattern === 'sweep') h = norm < 0.15 ? 0.8 * (1 - norm/0.15) : 0.02;
+          else if (animal.pattern === 'roar') h = norm < 0.25 ? 0.9 * Math.exp(-norm * 6) + Math.random()*0.2 : 0.02;
+          else h = Math.exp(-norm * 4) * 0.8 + Math.random() * 0.1;
+          h *= spectroCanvas.height;
+          sCtx.fillStyle = `hsl(${270 + norm * 90},70%,${40 + norm*20}%)`;
+          sCtx.fillRect(i * spectroCanvas.width / numBars, spectroCanvas.height - h, spectroCanvas.width/numBars - 1, h);
+        }
+      }
+    }
+  }
+}
+
+function mainLoop() {
+  drawBigWave();
+  requestAnimationFrame(mainLoop);
+}
+
+resizeCanvases();
+mainLoop();
+window.addEventListener('resize', resizeCanvases);
+</script>
+</body>
+</html>

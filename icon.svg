@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0a0a0f"/>
+  <circle cx="256" cy="256" r="230" fill="none" stroke="#00ffc8" stroke-width="6" opacity="0.3"/>
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#00ffc8" stroke-width="3" opacity="0.2"/>
+  <!-- Atom orbits -->
+  <ellipse cx="256" cy="256" rx="200" ry="70" fill="none" stroke="#00ffc8" stroke-width="3" opacity="0.6" transform="rotate(0 256 256)"/>
+  <ellipse cx="256" cy="256" rx="200" ry="70" fill="none" stroke="#a78bfa" stroke-width="3" opacity="0.6" transform="rotate(60 256 256)"/>
+  <ellipse cx="256" cy="256" rx="200" ry="70" fill="none" stroke="#ff6b35" stroke-width="3" opacity="0.6" transform="rotate(120 256 256)"/>
+  <!-- Center nucleus -->
+  <circle cx="256" cy="256" r="28" fill="#00ffc8" opacity="0.9"/>
+  <circle cx="256" cy="256" r="18" fill="#0a0a0f"/>
+  <!-- Sine wave bottom -->
+  <path d="M 56 390 Q 106 360 156 390 Q 206 420 256 390 Q 306 360 356 390 Q 406 420 456 390" fill="none" stroke="#facc15" stroke-width="4" opacity="0.7"/>
+  <!-- Text -->
+  <text x="256" y="480" font-family="monospace" font-size="36" font-weight="bold" fill="#00ffc8" text-anchor="middle" opacity="0.8">THE LAB</text>
+</svg>

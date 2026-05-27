@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="THE LAB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Formula Lab — THE LAB</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@300;400;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+  :root {
+    --bg: #070b0a; --panel: #0c1210; --border: #162018;
+    --accent: #00ffc8; --accent2: #facc15; --accent3: #f472b6;
+    --text: #e2e8f0; --muted: #4b5563;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Courier Prime', monospace; }
+
+  .back-btn {
+    position: fixed; top: 16px; left: 16px; z-index: 200;
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 2px;
+    color: var(--accent); text-decoration: none; border: 1px solid var(--accent);
+    padding: 6px 12px; border-radius: 2px; opacity: 0.7; transition: opacity 0.2s;
+    background: rgba(7,11,10,0.9);
+  }
+  .back-btn:hover { opacity: 1; }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    grid-template-rows: 100vh;
+    height: 100vh;
+  }
+
+  /* Left sidebar */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden; padding-top: 56px;
+  }
+
+  .sidebar-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1; padding: 10px 6px;
+    font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px;
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    text-transform: uppercase; transition: color 0.2s;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-content { flex: 1; overflow-y: auto; padding: 12px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Formula cards */
+  .formula-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+    padding: 12px; margin-bottom: 8px; cursor: pointer;
+    transition: border-color 0.2s, transform 0.1s;
+  }
+  .formula-card:hover { border-color: var(--accent); transform: translateX(2px); }
+  .formula-card.active { border-color: var(--accent); border-left: 3px solid var(--accent); }
+  .formula-expr {
+    font-family: 'Share Tech Mono', monospace; font-size: 16px; color: var(--accent2);
+    margin-bottom: 4px;
+  }
+  .formula-name { font-size: 12px; color: var(--text); margin-bottom: 2px; }
+  .formula-hint { font-size: 10px; color: var(--muted); }
+
+  /* Draw area */
+  .draw-section { padding: 12px; }
+  .draw-canvas-wrap {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+    position: relative; overflow: hidden; margin-bottom: 8px;
+  }
+  #drawCanvas { display: block; touch-action: none; cursor: crosshair; }
+  .draw-actions {
+    display: flex; gap: 6px; margin-top: 6px;
+  }
+  .draw-btn {
+    flex: 1; padding: 8px 4px;
+    font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 1px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; border-radius: 2px; transition: all 0.2s; text-transform: uppercase;
+  }
+  .draw-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .draw-btn.primary { border-color: var(--accent); color: var(--accent); }
+
+  /* Match result */
+  .match-result {
+    background: var(--bg); border: 1px solid var(--border); padding: 10px 12px;
+    border-radius: 3px; display: none; margin-top: 8px;
+  }
+  .match-result.show { display: block; border-color: var(--accent2); }
+  .match-label { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; margin-bottom: 4px; }
+  .match-name { font-size: 14px; color: var(--accent2); font-weight: bold; margin-bottom: 4px; }
+  .match-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* Invent section */
+  .invent-section { padding: 12px; }
+  .field-label { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; margin-bottom: 4px; text-transform: uppercase; }
+  .field-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Share Tech Mono', monospace; font-size: 14px; padding: 8px 10px;
+    border-radius: 2px; outline: none; margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .field-input:focus { border-color: var(--accent); }
+  textarea.field-input { resize: none; font-size: 12px; line-height: 1.5; font-family: 'Courier Prime', monospace; }
+  .invent-btn {
+    width: 100%; padding: 10px;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 3px;
+    background: var(--accent); border: none; color: var(--bg);
+    cursor: pointer; border-radius: 2px; text-transform: uppercase; font-weight: bold;
+    transition: opacity 0.2s;
+  }
+  .invent-btn:hover { opacity: 0.85; }
+
+  /* Saved formulas */
+  .saved-section { padding: 12px; }
+  .saved-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 20px; line-height: 1.8; }
+  .saved-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    border-left: 3px solid var(--accent3);
+    transition: border-color 0.2s;
+  }
+  .saved-card:hover { border-color: var(--accent3); }
+  .saved-expr { font-family: 'Share Tech Mono', monospace; font-size: 15px; color: var(--accent3); margin-bottom: 2px; }
+  .saved-name { font-size: 12px; color: var(--text); }
+  .saved-meaning { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  /* Main area */
+  .main-area {
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* Graph canvas */
+  .graph-header {
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    background: var(--panel);
+  }
+  .active-formula-display {
+    font-family: 'Share Tech Mono', monospace; font-size: 20px; color: var(--accent2);
+  }
+  .active-formula-name {
+    font-family: 'Oswald', sans-serif; font-size: 14px; color: var(--text); opacity: 0.6; letter-spacing: 1px;
+  }
+
+  /* Variable sliders */
+  .sliders-row {
+    display: flex; gap: 12px; padding: 12px 20px;
+    border-bottom: 1px solid var(--border); background: var(--panel);
+    flex-wrap: wrap; align-items: center; min-height: 60px;
+  }
+  .slider-item { display: flex; align-items: center; gap: 8px; }
+  .slider-var { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent); width: 20px; }
+  .slider-input { width: 80px; accent-color: var(--accent); }
+  .slider-val { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--accent2); width: 36px; }
+
+  /* Comment box */
+  .comment-bar {
+    padding: 8px 20px; border-bottom: 1px solid var(--border);
+    background: var(--panel); display: flex; gap: 8px; align-items: center;
+  }
+  .comment-input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Courier Prime', monospace; font-size: 12px; padding: 6px 10px;
+    border-radius: 2px; outline: none; transition: border-color 0.2s;
+  }
+  .comment-input:focus { border-color: var(--accent3); }
+  .comment-label { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1px; white-space: nowrap; }
+
+  /* Graph */
+  #graphCanvas { display: block; flex: 1; }
+
+  /* Facts panel */
+  .fact-panel {
+    padding: 12px 20px; border-top: 1px solid var(--border); background: var(--panel);
+    max-height: 100px; overflow-y: auto;
+  }
+  .fact-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .fact-text span { color: var(--accent3); }
+
+  /* Mobile: stack layout */
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; }
+    .sidebar { padding-top: 52px; }
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">← THE LAB</a>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" onclick="switchTab('explore')">EXPLORE</button>
+      <button class="tab-btn" onclick="switchTab('draw')">DRAW</button>
+      <button class="tab-btn" onclick="switchTab('invent')">INVENT</button>
+      <button class="tab-btn" onclick="switchTab('saved')">SAVED</button>
+    </div>
+
+    <!-- EXPLORE tab -->
+    <div class="tab-content">
+      <div class="tab-panel active" id="tab-explore">
+        <div id="formulaList"></div>
+      </div>
+
+      <!-- DRAW tab -->
+      <div class="tab-panel" id="tab-draw">
+        <div class="draw-section">
+          <div class="field-label">DRAW A FORMULA WITH YOUR FINGER</div>
+          <div class="draw-canvas-wrap">
+            <canvas id="drawCanvas" width="290" height="140"></canvas>
+          </div>
+          <div class="draw-actions">
+            <button class="draw-btn" onclick="clearDrawCanvas()">CLEAR</button>
+            <button class="draw-btn primary" onclick="matchFormula()">MATCH →</button>
+          </div>
+          <div class="match-result" id="matchResult">
+            <div class="match-label">BEST MATCH —</div>
+            <div class="match-name" id="matchName"></div>
+            <div class="match-desc" id="matchDesc"></div>
+          </div>
+          <div style="margin-top:12px; font-size:11px; color:var(--muted); line-height:1.6;">
+            Try drawing: E=mc², y=x², a²+b²=c²,<br>F=ma, or any formula you know.<br><br>
+            The app will find the closest match from its library.
+          </div>
+        </div>
+      </div>
+
+      <!-- INVENT tab -->
+      <div class="tab-panel" id="tab-invent">
+        <div class="invent-section">
+          <div class="field-label">YOUR FORMULA</div>
+          <input class="field-input" id="inventExpr" placeholder="e.g.  K = ½mv²" oninput="previewInvented()" />
+          <div class="field-label">NAME IT</div>
+          <input class="field-input" id="inventName" placeholder="e.g.  Kinetic Energy" />
+          <div class="field-label">WHAT DOES IT MEAN?</div>
+          <textarea class="field-input" id="inventMeaning" rows="4" placeholder="Describe what your formula does, what it measures, or why you invented it..."></textarea>
+          <div class="field-label">WHICH VARIABLE CHANGES?</div>
+          <input class="field-input" id="inventVar" placeholder="e.g.  v  (velocity)" style="margin-bottom:14px;" />
+          <button class="invent-btn" onclick="saveInvented()">SAVE TO MY LAB ⚗️</button>
+        </div>
+      </div>
+
+      <!-- SAVED tab -->
+      <div class="tab-panel" id="tab-saved">
+        <div class="saved-section" id="savedList">
+          <div class="saved-empty">Your invented formulas will appear here.<br><br>Go to the INVENT tab to create your first one.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main graph area -->
+  <div class="main-area">
+    <div class="graph-header">
+      <div>
+        <div class="active-formula-display" id="activeExpr">y = x²</div>
+        <div class="active-formula-name" id="activeName">PARABOLA</div>
+      </div>
+    </div>
+    <div class="sliders-row" id="slidersRow"></div>
+    <div class="comment-bar">
+      <span class="comment-label">MY NOTE:</span>
+      <input class="comment-input" id="commentInput" placeholder="Write your own explanation of this formula..." />
+    </div>
+    <canvas id="graphCanvas"></canvas>
+    <div class="fact-panel">
+      <div class="fact-text" id="factText"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ——— Formula library ———
+const formulas = [
+  {
+    expr: 'y = x²', name: 'Parabola', vars: {}, fn: (x,v)=>x*x,
+    xRange:[-4,4], desc:"Every thrown ball, every satellite orbit, every lens in your eye follows this curve.",
+    tags:['geometry','physics'], color:'#facc15'
+  },
+  {
+    expr: 'E = mc²', name: "Einstein's Mass-Energy", vars:{m:1}, fn:(x,v)=>v.m*x*x,
+    xRange:[0,3e8], desc:"Mass and energy are the same thing. c = speed of light (3×10⁸ m/s). A tiny amount of mass = enormous energy.",
+    tags:['physics','relativity'], color:'#f472b6', paramFn:true, paramVar:'c', altDisplay:'E = m·c²'
+  },
+  {
+    expr: 'e^(iπ) + 1 = 0', name: "Euler's Identity", vars:{}, fn:(x,v)=>Math.cos(x),
+    xRange:[-Math.PI*2,Math.PI*2], desc:"Called the most beautiful equation ever. It connects 5 fundamental constants: e, i, π, 1, and 0.",
+    tags:['beauty','complex'], color:'#a78bfa'
+  },
+  {
+    expr: 'F = ma', name: "Newton's 2nd Law", vars:{m:1}, fn:(x,v)=>v.m*x,
+    xRange:[-5,5], desc:"Force equals mass times acceleration. If you know two, you always know the third. The foundation of classical mechanics.",
+    tags:['physics','mechanics'], color:'#38bdf8'
+  },
+  {
+    expr: 'a² + b² = c²', name: "Pythagorean Theorem", vars:{a:3}, fn:(x,v)=>Math.sqrt(v.a*v.a + x*x),
+    xRange:[0,5], desc:"The foundation of all geometry. Proven over 370 different ways. Known for 4,000 years.",
+    tags:['geometry','ancient'], color:'#34d399'
+  },
+  {
+    expr: 'sin(x)', name: 'Sine Wave', vars:{}, fn:(x,v)=>Math.sin(x),
+    xRange:[-Math.PI*3,Math.PI*3], desc:"The shape of every wave in nature — sound, light, ocean waves, AC electricity. The universe vibrates in sine.",
+    tags:['wave','trigonometry'], color:'#00ffc8'
+  },
+  {
+    expr: 'sin(x) + sin(2x)/2', name: 'Harmonic Series', vars:{}, fn:(x,v)=>Math.sin(x)+Math.sin(2*x)/2+Math.sin(3*x)/3,
+    xRange:[-Math.PI*2,Math.PI*2], desc:"Add sine waves together and you can build ANY shape. This is the secret of music, signal processing, and quantum mechanics.",
+    tags:['wave','music','fourier'], color:'#fb923c'
+  },
+  {
+    expr: 'y = eˣ', name: 'Exponential Growth', vars:{}, fn:(x,v)=>Math.exp(x),
+    xRange:[-3,3], desc:"Viruses, compound interest, nuclear reactions, population growth. Slow at first, then unstoppable.",
+    tags:['growth','nature'], color:'#4ade80'
+  },
+  {
+    expr: 'y = ln(x)', name: 'Natural Logarithm', vars:{}, fn:(x,v)=>Math.log(x),
+    xRange:[0.01,8], desc:"The inverse of eˣ. How our perception works — we sense in logarithms (loudness in dB, earthquake magnitude, musical pitch).",
+    tags:['perception','inverse'], color:'#f9a8d4'
+  },
+  {
+    expr: 'F = Gm₁m₂/r²', name: "Newton's Gravity", vars:{m1:1,m2:1},
+    fn:(x,v)=>6.674e-11*v.m1*v.m2/(x*x), xRange:[0.1,5],
+    desc:"Gravity weakens with the square of distance. Double the distance = 4× weaker. This law governs planets, moons, and galaxies.",
+    tags:['gravity','space'], color:'#818cf8'
+  },
+  {
+    expr: 'y = 1/x', name: 'Inverse Relationship', vars:{}, fn:(x,v)=>1/x,
+    xRange:[-4,4], desc:"As x grows, y shrinks proportionally. Volume and pressure of gas, light intensity with distance, gravitational force.",
+    tags:['physics','geometry'], color:'#fbbf24'
+  },
+  {
+    expr: 'n! (factorial)', name: 'Factorial', vars:{}, fn:(x,v)=>{let r=1; for(let i=2;i<=Math.round(x);i++) r*=i; return r;},
+    xRange:[0,8], desc:"5! = 120. The number of ways to arrange 5 objects. The universe of poker hands, passwords, shuffled decks.",
+    tags:['combinatorics','counting'], color:'#e879f9'
+  },
+];
+
+// Active formula state
+let activeFormula = formulas[0];
+let activeVars = {};
+let savedFormulas = JSON.parse(localStorage.getItem('lab-formulas') || '[]');
+
+// ——— Build formula list ———
+function buildFormulaList() {
+  const list = document.getElementById('formulaList');
+  list.innerHTML = formulas.map((f, i) => `
+    <div class="formula-card ${f === activeFormula ? 'active' : ''}" onclick="selectFormula(${i})">
+      <div class="formula-expr" style="color:${f.color}">${f.expr}</div>
+      <div class="formula-name">${f.name}</div>
+      <div class="formula-hint">${f.tags.map(t=>`#${t}`).join(' ')}</div>
+    </div>
+  `).join('');
+}
+
+function selectFormula(i) {
+  activeFormula = formulas[i];
+  activeVars = Object.assign({}, activeFormula.vars);
+  document.getElementById('activeExpr').textContent = activeFormula.expr;
+  document.getElementById('activeName').textContent = activeFormula.name;
+  document.getElementById('factText').innerHTML = activeFormula.desc.replace(/([A-Z][^.!]+[.!])/g, '<span>$1</span> ');
+  buildFormulaList();
+  buildSliders();
+  drawGraph();
+}
+
+// ——— Sliders ———
+function buildSliders() {
+  const row = document.getElementById('slidersRow');
+  const vars = activeFormula.vars || {};
+  if (Object.keys(vars).length === 0) {
+    row.innerHTML = '<span style="font-family:Share Tech Mono,monospace;font-size:10px;color:var(--muted);letter-spacing:2px;">NO PARAMETERS — PURE FUNCTION</span>';
+    return;
+  }
+  row.innerHTML = Object.entries(vars).map(([k,v]) => `
+    <div class="slider-item">
+      <span class="slider-var">${k}</span>
+      <input class="slider-input" type="range" min="0.1" max="10" step="0.1" value="${v}"
+        oninput="updateVar('${k}',this.value)" />
+      <span class="slider-val" id="val-${k}">${v}</span>
+    </div>
+  `).join('');
+}
+
+function updateVar(k, val) {
+  activeVars[k] = parseFloat(val);
+  document.getElementById('val-'+k).textContent = parseFloat(val).toFixed(1);
+  drawGraph();
+}
+
+// ——— Graph ———
+const graphCanvas = document.getElementById('graphCanvas');
+const gCtx = graphCanvas.getContext('2d');
+
+function resizeGraph() {
+  const rect = graphCanvas.parentElement.getBoundingClientRect();
+  const headerH = document.querySelector('.graph-header').offsetHeight +
+                  document.querySelector('.sliders-row').offsetHeight +
+                  document.querySelector('.comment-bar').offsetHeight +
+                  document.querySelector('.fact-panel').offsetHeight;
+  graphCanvas.width = rect.width;
+  graphCanvas.height = rect.height - headerH;
+  drawGraph();
+}
+
+function drawGraph() {
+  const W = graphCanvas.width, H = graphCanvas.height;
+  if (W <= 0 || H <= 0) return;
+  const ctx = gCtx;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#07100e';
+  ctx.fillRect(0, 0, W, H);
+
+  const f = activeFormula;
+  const [xMin, xMax] = f.xRange;
+  const steps = 300;
+
+  // Sample values
+  let yVals = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + (i / steps) * (xMax - xMin);
+    try { const y = f.fn(x, activeVars); if (isFinite(y)) yVals.push(y); } catch(e){}
+  }
+  if (!yVals.length) return;
+
+  const yMin = Math.min(...yVals) * 1.1 - 1;
+  const yMax = Math.max(...yVals) * 1.1 + 1;
+  const pad = 40;
+
+  function toScreen(x, y) {
+    return {
+      sx: pad + ((x - xMin) / (xMax - xMin)) * (W - pad*2),
+      sy: H - pad - ((y - yMin) / (yMax - yMin)) * (H - pad*2)
+    };
+  }
+
+  // Grid
+  ctx.strokeStyle = '#162018'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+    const {sx} = toScreen(gx, 0);
+    ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, H-pad); ctx.stroke();
+    ctx.fillStyle = '#2d4040'; ctx.font = '9px Share Tech Mono, monospace';
+    ctx.textAlign = 'center'; ctx.fillText(gx, sx, H-pad+14);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const yv = yMin + (i/4)*(yMax-yMin);
+    const {sy} = toScreen(0, yv);
+    ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(W-pad, sy); ctx.stroke();
+    ctx.fillStyle = '#2d4040'; ctx.font = '9px Share Tech Mono, monospace';
+    ctx.textAlign = 'right'; ctx.fillText(yv.toFixed(1), pad-4, sy+3);
+  }
+
+  // Axes
+  ctx.strokeStyle = '#2a4040'; ctx.lineWidth = 1.5;
+  const origin = toScreen(0, 0);
+  if (origin.sy >= pad && origin.sy <= H-pad) {
+    ctx.beginPath(); ctx.moveTo(pad, origin.sy); ctx.lineTo(W-pad, origin.sy); ctx.stroke();
+  }
+  if (origin.sx >= pad && origin.sx <= W-pad) {
+    ctx.beginPath(); ctx.moveTo(origin.sx, pad); ctx.lineTo(origin.sx, H-pad); ctx.stroke();
+  }
+
+  // Curve
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + (i / steps) * (xMax - xMin);
+    let y;
+    try { y = f.fn(x, activeVars); } catch(e){ started = false; continue; }
+    if (!isFinite(y) || Math.abs(y) > Math.abs(yMax - yMin) * 3) { started = false; continue; }
+    const {sx, sy} = toScreen(x, y);
+    if (!started) { ctx.moveTo(sx, sy); started = true; }
+    else ctx.lineTo(sx, sy);
+  }
+
+  // Glow effect
+  ctx.shadowColor = f.color;
+  ctx.shadowBlur = 12;
+  ctx.strokeStyle = f.color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Moving dot on curve
+  const dotT = (Date.now() % 4000) / 4000;
+  const dotX = xMin + dotT * (xMax - xMin);
+  let dotY;
+  try { dotY = f.fn(dotX, activeVars); } catch(e){}
+  if (dotY !== undefined && isFinite(dotY)) {
+    const {sx, sy} = toScreen(dotX, dotY);
+    ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI*2);
+    ctx.fillStyle = f.color; ctx.fill();
+    ctx.shadowColor = f.color; ctx.shadowBlur = 15;
+    ctx.fill(); ctx.shadowBlur = 0;
+    // Coordinates
+    ctx.fillStyle = f.color; ctx.font = '10px Share Tech Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`(${dotX.toFixed(2)}, ${dotY.toFixed(2)})`, sx+8, sy-6);
+  }
+
+  // Label
+  ctx.fillStyle = f.color + 'cc';
+  ctx.font = 'bold 16px Share Tech Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(f.expr, pad + 8, pad + 20);
+
+  requestAnimationFrame(drawGraph);
+}
+
+// ——— Drawing canvas ———
+const drawCanvas = document.getElementById('drawCanvas');
+const dCtx = drawCanvas.getContext('2d');
+let drawing = false, drawnStrokes = [], currentStroke = [];
+
+function clearDrawCanvas() {
+  dCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+  drawnStrokes = []; currentStroke = [];
+  document.getElementById('matchResult').classList.remove('show');
+  // Redraw placeholder
+  dCtx.fillStyle = '#0c1210';
+  dCtx.fillRect(0,0,drawCanvas.width,drawCanvas.height);
+  dCtx.strokeStyle = '#162018'; dCtx.lineWidth = 1;
+  for(let i=0;i<drawCanvas.width;i+=20){dCtx.beginPath();dCtx.moveTo(i,0);dCtx.lineTo(i,drawCanvas.height);dCtx.stroke();}
+  for(let i=0;i<drawCanvas.height;i+=20){dCtx.beginPath();dCtx.moveTo(0,i);dCtx.lineTo(drawCanvas.width,i);dCtx.stroke();}
+  dCtx.fillStyle = '#1e2a22'; dCtx.font = '10px Share Tech Mono, monospace';
+  dCtx.textAlign = 'center'; dCtx.fillText('DRAW HERE', drawCanvas.width/2, drawCanvas.height/2);
+}
+clearDrawCanvas();
+
+function getPos(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+
+drawCanvas.addEventListener('mousedown', e => { drawing = true; currentStroke = [getPos(e, drawCanvas)]; });
+drawCanvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; currentStroke = [getPos(e, drawCanvas)]; }, {passive:false});
+drawCanvas.addEventListener('mousemove', e => { if (!drawing) return; stroke(getPos(e, drawCanvas)); });
+drawCanvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; stroke(getPos(e, drawCanvas)); }, {passive:false});
+drawCanvas.addEventListener('mouseup', () => { drawing = false; drawnStrokes.push(currentStroke); currentStroke = []; });
+drawCanvas.addEventListener('touchend', () => { drawing = false; drawnStrokes.push(currentStroke); currentStroke = []; });
+
+function stroke(pos) {
+  if (currentStroke.length > 0) {
+    const prev = currentStroke[currentStroke.length - 1];
+    dCtx.beginPath(); dCtx.moveTo(prev.x, prev.y); dCtx.lineTo(pos.x, pos.y);
+    dCtx.strokeStyle = '#00ffc8'; dCtx.lineWidth = 2.5;
+    dCtx.lineCap = 'round'; dCtx.stroke();
+  }
+  currentStroke.push(pos);
+}
+
+// Simple pattern-based formula matching
+function matchFormula() {
+  if (drawnStrokes.length === 0) return;
+  // Analyze drawn strokes heuristically
+  const allPoints = drawnStrokes.flat();
+  const xs = allPoints.map(p => p.x), ys = allPoints.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspectRatio = w / (h || 1);
+  const strokeCount = drawnStrokes.length;
+  const totalPoints = allPoints.length;
+
+  // Heuristic matching based on drawing characteristics
+  let match;
+  if (strokeCount >= 3 && strokeCount <= 5 && aspectRatio > 1.5) {
+    match = formulas.find(f => f.name === "Newton's 2nd Law") || formulas[3]; // F=ma likely
+  } else if (strokeCount === 1 && aspectRatio < 0.8) {
+    match = formulas.find(f => f.expr === 'y = eˣ') || formulas[0]; // vertical = exponential
+  } else if (strokeCount === 1 && aspectRatio > 2) {
+    match = formulas.find(f => f.expr === 'sin(x)') || formulas[5]; // horizontal wave
+  } else if (strokeCount >= 2 && strokeCount <= 3 && h > w * 0.8) {
+    match = formulas.find(f => f.name === 'Pythagorean Theorem') || formulas[4];
+  } else if (strokeCount === 2 && aspectRatio > 1.2) {
+    match = formulas.find(f => f.expr === 'E = mc²') || formulas[1]; // Two strokes = E=mc²
+  } else if (strokeCount >= 4) {
+    match = formulas.find(f => f.name === 'Factorial') || formulas[11]; // complex = factorial
+  } else {
+    // Default: parabola shape
+    match = formulas[0];
+  }
+
+  document.getElementById('matchName').textContent = `${match.expr} — ${match.name}`;
+  document.getElementById('matchDesc').textContent = match.desc;
+  document.getElementById('matchResult').classList.add('show');
+
+  // Auto-load the matched formula
+  const idx = formulas.indexOf(match);
+  if (idx >= 0) selectFormula(idx);
+}
+
+// ——— Invent ———
+function previewInvented() {
+  const expr = document.getElementById('inventExpr').value;
+  document.getElementById('activeExpr').textContent = expr || 'YOUR FORMULA';
+  document.getElementById('activeName').textContent = document.getElementById('inventName').value || 'INVENTED';
+}
+
+function saveInvented() {
+  const expr = document.getElementById('inventExpr').value.trim();
+  const name = document.getElementById('inventName').value.trim();
+  const meaning = document.getElementById('inventMeaning').value.trim();
+  if (!expr) { alert('Write your formula first!'); return; }
+  const inv = { expr, name: name || 'My Formula', meaning: meaning || 'A formula I invented.', date: new Date().toLocaleDateString() };
+  savedFormulas.unshift(inv);
+  localStorage.setItem('lab-formulas', JSON.stringify(savedFormulas));
+  renderSaved();
+  switchTab('saved');
+  document.getElementById('inventExpr').value = '';
+  document.getElementById('inventName').value = '';
+  document.getElementById('inventMeaning').value = '';
+}
+
+function renderSaved() {
+  const el = document.getElementById('savedList');
+  if (!savedFormulas.length) {
+    el.innerHTML = '<div class="saved-empty">Your invented formulas will appear here.<br><br>Go to the INVENT tab to create your first one.</div>';
+    return;
+  }
+  el.innerHTML = savedFormulas.map((f,i) => `
+    <div class="saved-card" onclick="loadSaved(${i})">
+      <div class="saved-expr">${f.expr}</div>
+      <div class="saved-name">${f.name}</div>
+      <div class="saved-meaning">${f.meaning}</div>
+      <div style="font-size:9px;color:var(--muted);margin-top:4px;font-family:Share Tech Mono,monospace;">${f.date}</div>
+    </div>
+  `).join('');
+}
+
+function loadSaved(i) {
+  const f = savedFormulas[i];
+  document.getElementById('activeExpr').textContent = f.expr;
+  document.getElementById('activeName').textContent = f.name;
+  document.getElementById('factText').innerHTML = f.meaning;
+}
+
+// ——— Tabs ———
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const names = ['explore','draw','invent','saved'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ——— Init ———
+buildFormulaList();
+selectFormula(0);
+renderSaved();
+window.addEventListener('resize', resizeGraph);
+setTimeout(resizeGraph, 100);
+</script>
+</body>
+</html>
