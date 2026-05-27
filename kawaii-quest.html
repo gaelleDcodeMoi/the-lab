@@ -271,25 +271,63 @@ body {
 /* ===== SUCCESS OVERLAY ===== */
 #success-overlay {
   position:fixed; inset:0; z-index:200;
-  background:rgba(255,240,250,0.92); backdrop-filter:blur(8px);
+  background:rgba(255,240,250,0.95); backdrop-filter:blur(12px);
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   opacity:0; pointer-events:none; transition:opacity 0.4s;
+  padding:20px; overflow-y:auto;
 }
 #success-overlay.show { opacity:1; pointer-events:all; }
-.success-emoji { font-size:80px; animation:successBounce 0.6s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+.success-emoji { font-size:72px; animation:successBounce 0.6s cubic-bezier(0.36,0.07,0.19,0.97) both; }
 @keyframes successBounce {
   0%{transform:scale(0) rotate(-20deg);}
   60%{transform:scale(1.2) rotate(5deg);}
   100%{transform:scale(1) rotate(0);}
 }
 .success-title {
-  font-family:'Baloo 2',cursive; font-size:36px; font-weight:800;
+  font-family:'Baloo 2',cursive; font-size:34px; font-weight:800;
   background:linear-gradient(135deg,var(--pink),var(--lavender));
   -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-  margin:12px 0 6px;
+  margin:10px 0 4px;
 }
-.success-msg { font-size:16px; color:var(--muted); margin-bottom:28px; text-align:center; }
-.success-stars { font-size:40px; margin-bottom:20px; letter-spacing:8px; }
+.success-msg { font-size:14px; color:var(--muted); margin-bottom:20px; text-align:center; max-width:380px; line-height:1.5; }
+.success-stars { font-size:36px; margin-bottom:16px; letter-spacing:6px; }
+
+/* Customizer */
+.customizer {
+  background:white; border-radius:20px; border:3px solid var(--pink-light);
+  padding:18px 20px; width:100%; max-width:480px;
+  box-shadow:0 8px 32px var(--shadow); margin-bottom:18px;
+}
+.customizer-title {
+  font-family:'Baloo 2',cursive; font-size:16px; font-weight:700; color:var(--text);
+  margin-bottom:12px; display:flex; align-items:center; gap:6px;
+}
+.custom-section { margin-bottom:14px; }
+.custom-label { font-size:10px; font-weight:800; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; }
+.custom-options { display:flex; gap:8px; flex-wrap:wrap; }
+.custom-option {
+  width:52px; height:52px; border-radius:12px; border:3px solid var(--border, #f0e0f0);
+  display:flex; align-items:center; justify-content:center; font-size:26px;
+  cursor:pointer; transition:all 0.15s; background:white; position:relative;
+  flex-shrink:0;
+}
+.custom-option:hover { transform:scale(1.1); border-color:var(--pink); }
+.custom-option.selected { border-color:var(--pink); background:var(--pink-pale); box-shadow:0 4px 12px rgba(255,143,171,0.3); }
+.custom-option.selected::after {
+  content:'✓'; position:absolute; top:-6px; right:-6px;
+  width:16px; height:16px; background:var(--pink); border-radius:50%;
+  font-size:9px; color:white; display:flex; align-items:center; justify-content:center;
+  font-weight:800; line-height:16px; text-align:center;
+}
+
+/* Color swatches */
+.color-option {
+  width:36px; height:36px; border-radius:50%; border:3px solid transparent;
+  cursor:pointer; transition:all 0.15s; flex-shrink:0;
+}
+.color-option:hover { transform:scale(1.15); }
+.color-option.selected { border-color:var(--text); box-shadow:0 0 0 2px white, 0 0 0 4px var(--text); }
+
 .btn-next {
   font-family:'Baloo 2',cursive; font-size:20px; font-weight:700;
   background:linear-gradient(135deg,var(--pink),var(--lavender));
@@ -298,6 +336,14 @@ body {
   transition:transform 0.15s;
 }
 .btn-next:hover { transform:translateY(-2px) scale(1.03); }
+
+/* Direction arrow overlay on canvas */
+.dir-indicator {
+  position:absolute; pointer-events:none; z-index:5;
+  font-size:22px; transition:all 0.2s;
+  filter:drop-shadow(0 2px 4px rgba(180,100,200,0.5));
+  transform:translate(-50%,-50%);
+}
 
 /* Confetti */
 .confetti-piece {
@@ -475,13 +521,79 @@ body {
   </div>
 </div>
 
-<!-- Success overlay -->
+<!-- Success overlay with customizer -->
 <div id="success-overlay">
   <div class="success-emoji" id="successEmoji">🎉</div>
   <div class="success-title" id="successTitle">Amazing!</div>
   <div class="success-stars" id="successStars">⭐⭐⭐</div>
   <div class="success-msg" id="successMsg">You solved it!</div>
-  <button class="btn-next" id="btnNext" onclick="nextLevel()">Next Level →</button>
+
+  <!-- Customizer picker -->
+  <div class="customizer">
+    <div class="customizer-title">🎨 Your reward — customize your hero!</div>
+
+    <!-- Character choice -->
+    <div class="custom-section">
+      <div class="custom-label">Character</div>
+      <div class="custom-options" id="charOptions">
+        <div class="custom-option selected" data-char="cat" onclick="pickChar(this)" title="Cat Girl">🐱</div>
+        <div class="custom-option" data-char="bunny" onclick="pickChar(this)" title="Bunny">🐰</div>
+        <div class="custom-option" data-char="star" onclick="pickChar(this)" title="Star Fairy">⭐</div>
+        <div class="custom-option" data-char="dragon" onclick="pickChar(this)" title="Mini Dragon">🐲</div>
+        <div class="custom-option" data-char="fox" onclick="pickChar(this)" title="Fox">🦊</div>
+        <div class="custom-option" data-char="witch" onclick="pickChar(this)" title="Witch">🧙‍♀️</div>
+        <div class="custom-option" data-char="robot" onclick="pickChar(this)" title="Robot">🤖</div>
+        <div class="custom-option" data-char="unicorn" onclick="pickChar(this)" title="Unicorn">🦄</div>
+      </div>
+    </div>
+
+    <!-- Color choice -->
+    <div class="custom-section">
+      <div class="custom-label">Color Theme</div>
+      <div class="custom-options" id="colorOptions">
+        <div class="color-option selected" style="background:#ffb3d1" data-color="pink" onclick="pickColor(this)" title="Pink"></div>
+        <div class="color-option" style="background:#7bd5b8" data-color="mint" onclick="pickColor(this)" title="Mint"></div>
+        <div class="color-option" style="background:#c4b5fd" data-color="lavender" onclick="pickColor(this)" title="Lavender"></div>
+        <div class="color-option" style="background:#ffd166" data-color="yellow" onclick="pickColor(this)" title="Yellow"></div>
+        <div class="color-option" style="background:#87ceeb" data-color="sky" onclick="pickColor(this)" title="Sky Blue"></div>
+        <div class="color-option" style="background:#f9a8d4" data-color="rose" onclick="pickColor(this)" title="Rose"></div>
+        <div class="color-option" style="background:#6ee7b7" data-color="emerald" onclick="pickColor(this)" title="Emerald"></div>
+        <div class="color-option" style="background:#fb923c" data-color="peach" onclick="pickColor(this)" title="Peach"></div>
+      </div>
+    </div>
+
+    <!-- Goal object -->
+    <div class="custom-section">
+      <div class="custom-label">Goal Object</div>
+      <div class="custom-options" id="goalOptions">
+        <div class="custom-option selected" data-goal="⭐" onclick="pickGoal(this)">⭐</div>
+        <div class="custom-option" data-goal="🌸" onclick="pickGoal(this)">🌸</div>
+        <div class="custom-option" data-goal="🍭" onclick="pickGoal(this)">🍭</div>
+        <div class="custom-option" data-goal="🎁" onclick="pickGoal(this)">🎁</div>
+        <div class="custom-option" data-goal="🌈" onclick="pickGoal(this)">🌈</div>
+        <div class="custom-option" data-goal="💜" onclick="pickGoal(this)">💜</div>
+        <div class="custom-option" data-goal="🍩" onclick="pickGoal(this)">🍩</div>
+        <div class="custom-option" data-goal="🔮" onclick="pickGoal(this)">🔮</div>
+      </div>
+    </div>
+
+    <!-- Gem object -->
+    <div class="custom-section" style="margin-bottom:0">
+      <div class="custom-label">Collect Object</div>
+      <div class="custom-options" id="gemOptions">
+        <div class="custom-option selected" data-gem="💎" onclick="pickGem(this)">💎</div>
+        <div class="custom-option" data-gem="🍬" onclick="pickGem(this)">🍬</div>
+        <div class="custom-option" data-gem="🌟" onclick="pickGem(this)">🌟</div>
+        <div class="custom-option" data-gem="🌺" onclick="pickGem(this)">🌺</div>
+        <div class="custom-option" data-gem="🦋" onclick="pickGem(this)">🦋</div>
+        <div class="custom-option" data-gem="🍄" onclick="pickGem(this)">🍄</div>
+        <div class="custom-option" data-gem="💫" onclick="pickGem(this)">💫</div>
+        <div class="custom-option" data-gem="🫧" onclick="pickGem(this)">🫧</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-next" id="btnNext" onclick="nextLevel()">Next Level ✨</button>
 </div>
 
 <script>
@@ -674,6 +786,73 @@ let codeMode = 'blocks';
 let charAnimFrame = 0;
 let charBouncing = false;
 
+// ============================================================
+// CUSTOMIZATION STATE
+// ============================================================
+let playerChar = localStorage.getItem('kawaii-char') || 'cat';
+let playerColor = localStorage.getItem('kawaii-color') || 'pink';
+let playerGoal = localStorage.getItem('kawaii-goal') || '⭐';
+let playerGem = localStorage.getItem('kawaii-gem') || '💎';
+
+const playerColorMap = {
+  pink:     {body:'#ffb3d1', accent:'#ff8fab', hair:'#c084fc'},
+  mint:     {body:'#7bd5b8', accent:'#34c49a', hair:'#60a5fa'},
+  lavender: {body:'#c4b5fd', accent:'#a78bfa', hair:'#f472b6'},
+  yellow:   {body:'#fde68a', accent:'#fbbf24', hair:'#fb923c'},
+  sky:      {body:'#bae6fd', accent:'#38bdf8', hair:'#818cf8'},
+  rose:     {body:'#fda4af', accent:'#fb7185', hair:'#f9a8d4'},
+  emerald:  {body:'#6ee7b7', accent:'#10b981', hair:'#34d399'},
+  peach:    {body:'#fdba74', accent:'#fb923c', hair:'#f472b6'},
+};
+
+function pickChar(el) {
+  document.querySelectorAll('#charOptions .custom-option').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  playerChar = el.dataset.char;
+  localStorage.setItem('kawaii-char', playerChar);
+  syncSuccessChar();
+}
+function pickColor(el) {
+  document.querySelectorAll('#colorOptions .color-option').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  playerColor = el.dataset.color;
+  localStorage.setItem('kawaii-color', playerColor);
+}
+function pickGoal(el) {
+  document.querySelectorAll('#goalOptions .custom-option').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  playerGoal = el.dataset.goal;
+  localStorage.setItem('kawaii-goal', playerGoal);
+}
+function pickGem(el) {
+  document.querySelectorAll('#gemOptions .custom-option').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  playerGem = el.dataset.gem;
+  localStorage.setItem('kawaii-gem', playerGem);
+}
+
+function syncSuccessChar() {
+  // Reflect char in success emoji
+  const charEmojis = {cat:'🐱',bunny:'🐰',star:'⭐',dragon:'🐲',fox:'🦊',witch:'🧙‍♀️',robot:'🤖',unicorn:'🦄'};
+  // keep success emoji as celebration, not char
+}
+
+function restoreCustomization() {
+  // Mark saved selections in picker
+  document.querySelectorAll('#charOptions .custom-option').forEach(e=>{
+    e.classList.toggle('selected', e.dataset.char===playerChar);
+  });
+  document.querySelectorAll('#colorOptions .color-option').forEach(e=>{
+    e.classList.toggle('selected', e.dataset.color===playerColor);
+  });
+  document.querySelectorAll('#goalOptions .custom-option').forEach(e=>{
+    e.classList.toggle('selected', e.dataset.goal===playerGoal);
+  });
+  document.querySelectorAll('#gemOptions .custom-option').forEach(e=>{
+    e.classList.toggle('selected', e.dataset.gem===playerGem);
+  });
+}
+
 const canvas = document.getElementById('game-grid');
 const ctx = canvas.getContext('2d');
 
@@ -800,10 +979,10 @@ function drawGrid() {
         ctx.fillText('🌸',ex,ey);
       } else if (cell===STAR) {
         drawCellBg(ctx,cx2,cy2,cs,'#fff3cd','#ffd166');
-        ctx.font=`${cs*0.55}px serif`; ctx.fillText('⭐',ex,ey);
+        ctx.font=`${cs*0.55}px serif`; ctx.fillText(playerGoal,ex,ey);
       } else if (cell===GEM) {
         drawCellBg(ctx,cx2,cy2,cs,'#e0f7fa','#7bd5b8');
-        ctx.font=`${cs*0.5}px serif`; ctx.fillText('💎',ex,ey);
+        ctx.font=`${cs*0.5}px serif`; ctx.fillText(playerGem,ex,ey);
       } else if (cell===SLIME) {
         drawCellBg(ctx,cx2,cy2,cs,'#f0fff0','#4ade80');
         ctx.font=`${cs*0.5}px serif`; ctx.fillText('🟢',ex,ey);
@@ -844,48 +1023,96 @@ function drawCharacter(gx, gy, dir) {
     ctx.translate(0, -bounce);
   }
 
-  // Rotate based on direction
-  const angles = [0, Math.PI/2, Math.PI, -Math.PI/2];
-  ctx.rotate(angles[dir]);
-
   // Shadow
   ctx.fillStyle='rgba(180,130,200,0.2)';
-  ctx.beginPath(); ctx.ellipse(0,s*0.7,s*0.5,s*0.15,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,s*0.75,s*0.5,s*0.15,0,0,Math.PI*2); ctx.fill();
 
-  // Body
-  ctx.fillStyle='#ffb3d1';
-  ctx.beginPath(); ctx.ellipse(0,s*0.2,s*0.5,s*0.55,0,0,Math.PI*2); ctx.fill();
+  const ch = playerChar;
 
-  // Head
-  ctx.fillStyle='#ffe5c8';
-  ctx.beginPath(); ctx.ellipse(0,-s*0.5,s*0.42,s*0.4,0,0,Math.PI*2); ctx.fill();
-
-  // Ears
-  ctx.fillStyle='#ffb3d1';
-  [[-0.3,-0.9],[0.3,-0.9]].forEach(([ex,ey])=>{
-    ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.1,s*0.18,0,0,Math.PI*2); ctx.fill();
-  });
-
-  // Eyes (always facing "forward" = up in character space)
-  ctx.fillStyle='#4a3560';
-  [[-0.15,-0.5],[0.15,-0.5]].forEach(([ex,ey])=>{
-    ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.07,s*0.09,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='white';
-    ctx.beginPath(); ctx.arc(s*ex-s*0.02,s*ey-s*0.03,s*0.025,0,Math.PI*2); ctx.fill();
+  if (ch === 'cat') {
+    // Body
+    ctx.fillStyle = playerColorMap[playerColor]?.body || '#ffb3d1';
+    ctx.beginPath(); ctx.ellipse(0,s*0.2,s*0.5,s*0.55,0,0,Math.PI*2); ctx.fill();
+    // Head
+    ctx.fillStyle='#ffe5c8';
+    ctx.beginPath(); ctx.ellipse(0,-s*0.5,s*0.42,s*0.4,0,0,Math.PI*2); ctx.fill();
+    // Ears
+    ctx.fillStyle= playerColorMap[playerColor]?.body || '#ffb3d1';
+    [[-0.3,-0.9],[0.3,-0.9]].forEach(([ex,ey])=>{
+      ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.1,s*0.18,0,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle= playerColorMap[playerColor]?.accent || '#ff8fab';
+    [[-0.3,-0.9],[0.3,-0.9]].forEach(([ex,ey])=>{
+      ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.06,s*0.11,0,0,Math.PI*2); ctx.fill();
+    });
+    // Hair
+    ctx.fillStyle= playerColorMap[playerColor]?.hair || '#c084fc';
+    ctx.beginPath(); ctx.ellipse(0,-s*0.72,s*0.38,s*0.18,0,0,Math.PI*2); ctx.fill();
+    // Eyes — shift gaze toward direction
+    const gazeShift = [{x:0.05,y:0},{x:0,y:0.05},{x:-0.05,y:0},{x:0,y:-0.05}][dir];
     ctx.fillStyle='#4a3560';
-  });
+    [[-0.16,-0.5],[0.16,-0.5]].forEach(([ex,ey])=>{
+      ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.08,s*0.1,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='white';
+      ctx.beginPath(); ctx.arc(s*(ex+gazeShift.x*0.5)-s*0.02,s*(ey+gazeShift.y*0.5)-s*0.02,s*0.03,0,Math.PI*2); ctx.fill();
+      // Pupil follows direction
+      ctx.fillStyle='#3a2550';
+      ctx.beginPath(); ctx.ellipse(s*(ex+gazeShift.x),s*(ey+gazeShift.y),s*0.04,s*0.055,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#4a3560';
+    });
+    // Cheeks
+    ctx.fillStyle='rgba(255,143,171,0.5)';
+    [[-0.28,-0.44],[0.28,-0.44]].forEach(([ex,ey])=>{
+      ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.1,s*0.06,0,0,Math.PI*2); ctx.fill();
+    });
+    // Mouth — smile or directional expression
+    ctx.strokeStyle='#d07080'; ctx.lineWidth=1.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(0,s*(-0.32),s*0.08,0.2,Math.PI-0.2); ctx.stroke();
 
-  // Cheeks
-  ctx.fillStyle='rgba(255,143,171,0.5)';
-  [[-0.28,-0.45],[0.28,-0.45]].forEach(([ex,ey])=>{
-    ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.1,s*0.06,0,0,Math.PI*2); ctx.fill();
-  });
+  } else if (ch === 'bunny') {
+    ctx.fillStyle= playerColorMap[playerColor]?.body || '#e8d5f5';
+    ctx.beginPath(); ctx.ellipse(0,s*0.2,s*0.48,s*0.52,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='white';
+    ctx.beginPath(); ctx.ellipse(0,-s*0.48,s*0.4,s*0.38,0,0,Math.PI*2); ctx.fill();
+    // Long ears
+    ctx.fillStyle= playerColorMap[playerColor]?.body || '#e8d5f5';
+    [[-0.22,-1.1],[0.22,-1.1]].forEach(([ex,ey])=>{
+      ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.09,s*0.28,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#ffb3d1'; ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.05,s*0.2,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle= playerColorMap[playerColor]?.body || '#e8d5f5';
+    });
+    // Eyes with gaze
+    const gz2 = [{x:0.05,y:0},{x:0,y:0.05},{x:-0.05,y:0},{x:0,y:-0.05}][dir];
+    [[-0.15,-0.5],[0.15,-0.5]].forEach(([ex,ey])=>{
+      ctx.fillStyle='#5a3a7a'; ctx.beginPath(); ctx.ellipse(s*ex,s*ey,s*0.07,s*0.09,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(s*(ex+gz2.x)-s*0.02,s*(ey+gz2.y)-s*0.02,s*0.025,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle='#ffb3d1'; ctx.beginPath(); ctx.arc(0,s*(-0.35),s*0.045,0,Math.PI*2); ctx.fill();
 
-  // Direction indicator (arrow on front)
-  ctx.fillStyle='rgba(255,255,255,0.6)';
-  ctx.font=`${s*0.3}px serif`;
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText('▲',0,-s*0.55);
+  } else {
+    // Emoji-based characters — draw emoji with directional arrow overlay
+    ctx.font=`${s*1.4}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const emojiMap = {star:'⭐',dragon:'🐲',fox:'🦊',witch:'🧙‍♀️',robot:'🤖',unicorn:'🦄'};
+    ctx.fillText(emojiMap[ch]||'⭐',0,0);
+  }
+
+  // Direction arrow — always drawn on top, rotates to show direction
+  const arrowAngles = [0, Math.PI/2, Math.PI, -Math.PI/2]; // right, down, left, up
+  ctx.save();
+  ctx.translate(0, s*1.05);
+  ctx.rotate(arrowAngles[dir]);
+  // Arrow triangle
+  ctx.fillStyle = playerColorMap[playerColor]?.accent || '#ff8fab';
+  ctx.shadowColor = playerColorMap[playerColor]?.accent || '#ff8fab';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  ctx.moveTo(0, -s*0.28);
+  ctx.lineTo(-s*0.18, s*0.1);
+  ctx.lineTo(s*0.18, s*0.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
 
   ctx.restore();
 }
@@ -1066,7 +1293,7 @@ async function runProgram() {
       if (cells[charPos.y][charPos.x]===GEM) {
         cells[charPos.y][charPos.x]=EMPTY;
         gemsCollected++;
-        spawnFloaty('💎',charPos.x,charPos.y,level.grid);
+        spawnFloaty(playerGem,charPos.x,charPos.y,level.grid);
       } else if (cells[charPos.y][charPos.x]===STAR) {
         won=true;
       }
@@ -1078,7 +1305,7 @@ async function runProgram() {
       if (cells[charPos.y][charPos.x]===GEM) {
         cells[charPos.y][charPos.x]=EMPTY;
         gemsCollected++;
-        spawnFloaty('💎',charPos.x,charPos.y,level.grid);
+        spawnFloaty(playerGem,charPos.x,charPos.y,level.grid);
       }
     }
 
@@ -1129,9 +1356,9 @@ function drawGridWithCells(cells, level) {
         ctx.fillStyle='#c4b5fd'; roundRect(ctx,cx2+2,cy2+2,cs-4,cs-4,8); ctx.fill();
         ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.font=`${cs*0.45}px serif`; ctx.fillText('🌸',ex,ey);
       } else if(cell===STAR){
-        drawCellBg(ctx,cx2,cy2,cs,'#fff3cd','#ffd166'); ctx.font=`${cs*0.55}px serif`; ctx.fillText('⭐',ex,ey);
+        drawCellBg(ctx,cx2,cy2,cs,'#fff3cd','#ffd166'); ctx.font=`${cs*0.55}px serif`; ctx.fillText(playerGoal,ex,ey);
       } else if(cell===GEM){
-        drawCellBg(ctx,cx2,cy2,cs,'#e0f7fa','#7bd5b8'); ctx.font=`${cs*0.5}px serif`; ctx.fillText('💎',ex,ey);
+        drawCellBg(ctx,cx2,cy2,cs,'#e0f7fa','#7bd5b8'); ctx.font=`${cs*0.5}px serif`; ctx.fillText(playerGem,ex,ey);
       }
     }
   }
@@ -1243,11 +1470,18 @@ function showSuccess() {
   localStorage.setItem('kawaii-progress', JSON.stringify(completedLevels));
 
   const stars = stepsUsed <= level.maxSteps*0.6 ? '⭐⭐⭐' : stepsUsed <= level.maxSteps*0.85 ? '⭐⭐' : '⭐';
-  document.getElementById('successEmoji').textContent = ['🎉','🌸','✨','💫','🎊'][currentLevel%5];
-  document.getElementById('successTitle').textContent = ['Amazing!','You did it!','Brilliant!','Incredible!','So smart!','Genius!','Wow!','Code Master!'][currentLevel%8];
+  const celebrations = ['🎉','🌸','✨','💫','🎊','🌈','🏆','🎀'];
+  document.getElementById('successEmoji').textContent = celebrations[currentLevel%celebrations.length];
+  const titles = ['Amazing!','You did it!','Brilliant!','Incredible!','So smart!','Genius!','Wow!','Code Master!'];
+  document.getElementById('successTitle').textContent = titles[currentLevel%titles.length];
   document.getElementById('successStars').textContent = stars;
-  document.getElementById('successMsg').innerHTML = `<strong>${level.successMsg}</strong><br><br><em style="color:var(--muted);font-size:14px">💡 ${level.teachMoment}</em>`;
+  document.getElementById('successMsg').innerHTML =
+    `<strong>${level.successMsg}</strong><br><br><em style="color:var(--muted);font-size:13px">💡 ${level.teachMoment}</em>`;
   document.getElementById('btnNext').textContent = currentLevel < LEVELS.length-1 ? 'Next Level ✨' : '🏆 All Done!';
+
+  // Restore customization selections in picker
+  restoreCustomization();
+
   document.getElementById('success-overlay').classList.add('show');
   spawnConfetti();
 }
@@ -1321,6 +1555,7 @@ function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 // ============================================================
 initSparkles();
 buildLevelDots();
+restoreCustomization();
 window.addEventListener('resize', ()=>{ if(LEVELS[currentLevel]) { resizeGrid(LEVELS[currentLevel].grid); drawGrid(); } });
 </script>
 </body>
